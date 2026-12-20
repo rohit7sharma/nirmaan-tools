@@ -18,7 +18,7 @@
   - `dist/index.html` (responsive app entry, light/dark mode bootstrap)
   - `dist/sitemap.xml` (**121 unique URLs**: 10 static pages, 8 category pages, 100 tool pages, 3 blog guides) using `https://nirmaan-tools.pages.dev`
   - `dist/robots.txt` (allows indexing, disallows `/admin` and `/api/`, references `https://nirmaan-tools.pages.dev/sitemap.xml`)
-  - `dist/_redirects` (`/* /index.html 200` SPA fallback for direct `/tool/:slug`, `/category/:slug`, and policy URLs)
+  - **No `public/_redirects` catch-all rule:** `/* /index.html 200` is intentionally omitted because Cloudflare throws **API error 100324 (infinite loop)** when that rule is present. SPA fallback for `/tool/:slug`, `/category/:slug`, and policy routes uses Cloudflare's native fallback (`"not_found_handling": "single-page-application"` in `wrangler.jsonc` for Workers Static Assets, or automatic fallback on Pages when no `404.html` is present).
   - `dist/_headers` (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, immutable caching for `/assets/*`)
   - `dist/src/assets/images/*` (all 4 hero/blog images copied automatically by `vite.config.ts`)
 
@@ -33,7 +33,10 @@ Set only these free build-time variables under **Settings → Environment variab
 | Variable | Value | Required? |
 | --- | --- | --- |
 | `APP_URL` | `https://nirmaan-tools.pages.dev` | Recommended (matches built-in default) |
+| `NPM_FLAGS` | `--legacy-peer-deps` | Recommended if Cloudflare runs `npm install` (avoids `vite@8.4.4` vs `esbuild@0.25` peer warning) |
 | `VITE_ADSENSE_CLIENT_ID` | *(leave blank until approved)* | Optional (only after independent AdSense approval) |
+
+> **Lockfile note:** This repository uses `bun.lock` (there is no `package-lock.json`). Cloudflare Pages supports `bun.lock` automatically; if it falls back to `npm install`, `NPM_FLAGS=--legacy-peer-deps` ensures a clean install without altering existing dependencies.
 
 Do **not** add `NODE_ENV=production` to build variables, because Cloudflare Pages needs `devDependencies` (`vite`, `tsx`, `tailwindcss`) installed to run `npm run build`. Do **not** upload `.env` or secret keys.
 
@@ -86,6 +89,6 @@ After the site goes live, add the free domain to Firebase Auth:
 
 6. **Post-Deploy Quick Check on Your Phone:**
    - Open `https://nirmaan-tools.pages.dev` (check hero image, search, light/dark toggle, mobile layout).
-   - Open `https://nirmaan-tools.pages.dev/tool/merge-pdf` (confirms SPA `_redirects` works).
+   - Open `https://nirmaan-tools.pages.dev/tool/merge-pdf` (confirms native SPA fallback works).
    - Open `https://nirmaan-tools.pages.dev/sitemap.xml` and `https://nirmaan-tools.pages.dev/robots.txt`.
    - Add `nirmaan-tools.pages.dev` to Firebase **Authorized domains** (Section 3 above).
