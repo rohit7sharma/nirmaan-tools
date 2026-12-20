@@ -12,8 +12,8 @@ if (!fs.existsSync(publicDir)) {
   fs.mkdirSync(publicDir, { recursive: true });
 }
 
-const rawBase = (process.env.APP_URL || process.env.SITE_URL || 'https://nirmaan-tools.pages.dev').trim();
-const baseUrl = rawBase.startsWith('http') ? rawBase.replace(/\/+$/, '') : 'https://nirmaan-tools.pages.dev';
+const rawBase = (process.env.APP_URL || process.env.SITE_URL || 'https://nirmaan-tools.bhardwajrohit362.workers.dev').trim();
+const baseUrl = rawBase.startsWith('http') ? rawBase.replace(/\/+$/, '') : 'https://nirmaan-tools.bhardwajrohit362.workers.dev';
 const today = new Date().toISOString().slice(0, 10);
 
 function escapeXml(str: string): string {

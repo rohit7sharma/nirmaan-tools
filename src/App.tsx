@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -8,8 +8,11 @@ import { CatalogPage } from './pages/CatalogPage';
 import { ToolPage } from './pages/ToolPage';
 import { BlogPage } from './pages/BlogPage';
 import { AboutPage, ContactPage, LegalPage } from './pages/StaticPages';
-import { AdminPage } from './pages/AdminPage';
 import { applySeoMeta } from './lib/seo';
+
+const AdminPage = React.lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
+);
 
 const RouterView: React.FC = () => {
   const { path, settings, trackPageView, navigate } = useApp();
@@ -50,7 +53,13 @@ const RouterView: React.FC = () => {
   if (clean === '/cookie-policy') return <LegalPage kind="cookie" />;
   if (clean === '/terms') return <LegalPage kind="terms" />;
   if (clean === '/disclaimer') return <LegalPage kind="disclaimer" />;
-  if (clean === '/admin') return <AdminPage />;
+  if (clean === '/admin') {
+    return (
+      <Suspense fallback={<div className="max-w-xl mx-auto px-4 py-24 text-center text-sm text-slate-500 dark:text-slate-400">Loading admin dashboard…</div>}>
+        <AdminPage />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-4">
