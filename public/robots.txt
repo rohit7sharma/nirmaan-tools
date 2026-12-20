@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
-Sitemap: https://nirmaan-tools.bhardwajrohit362.workers.dev/sitemap.xml
+Sitemap: https://nirmaan-tools.nirmaan-tools.workers.dev/sitemap.xml

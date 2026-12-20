@@ -5,6 +5,12 @@ import { getRelatedTools } from '../data/catalog';
 import { applySeoMeta } from '../lib/seo';
 import { DynamicIcon } from '../components/DynamicIcon';
 import { AdSlot } from '../components/AdSlot';
+import {
+  AdsterraBanner300x250,
+  AdsterraMobileBanner320x50,
+  AdsterraNativeBanner,
+} from '../components/ads';
+import { ADSTERRA_CONFIG } from '../config/adsterra';
 import { ToolCard } from './HomePage';
 
 const PdfToolsEngine = lazy(() =>
@@ -50,7 +56,18 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
   const category = tool ? categories.find((c) => c.slug === tool.category) : undefined;
 
   useEffect(() => {
-    if (!tool) return;
+    if (!tool) {
+      applySeoMeta(
+        {
+          title: `Tool Not Found | ${settings.siteName}`,
+          description: 'The requested utility could not be found. Browse all 100 free online tools on Nirmaan Tools.',
+          canonicalPath: `/tool/${slug}`,
+          robots: 'noindex, follow',
+        },
+        settings.canonicalBaseUrl
+      );
+      return;
+    }
     applySeoMeta(
       {
         title: tool.seoTitle,
@@ -67,7 +84,7 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
       settings.canonicalBaseUrl
     );
     setOpenFaq(0);
-  }, [tool, category, settings.canonicalBaseUrl]);
+  }, [tool, slug, category, settings.canonicalBaseUrl, settings.siteName]);
 
   if (!tool) {
     return (
@@ -155,6 +172,11 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
             </div>
           </div>
 
+          {/* Banner 300x250 placed cleanly below the main tool result card (never inside controls or buttons) */}
+          {ADSTERRA_CONFIG.placements.toolBannerBelowResult && (
+            <AdsterraBanner300x250 placement="tool-below-result" className="my-2" />
+          )}
+
           {/* How to use */}
           <section className="space-y-4">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
@@ -172,7 +194,10 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
             </ol>
           </section>
 
-          {/* Ad unit placed cleanly below instructional content, well clear of tool controls & download button */}
+          {/* Ad units placed cleanly below instructional content, well clear of tool controls & download button */}
+          {ADSTERRA_CONFIG.placements.toolNativeBelowContent && (
+            <AdsterraNativeBanner placement="tool-below-content" className="my-4" />
+          )}
           <AdSlot slotKey="in-content" className="my-4" />
 
           {/* FAQs */}
@@ -232,6 +257,11 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
           <AdSlot slotKey="sidebar" />
         </aside>
       </div>
+
+      {/* Mobile-only 320x50 banner positioned cleanly above related tools without overlapping navigation or controls */}
+      {ADSTERRA_CONFIG.placements.toolMobileBanner && (
+        <AdsterraMobileBanner320x50 placement="tool-mobile" />
+      )}
 
       {/* Related tools */}
       <section className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-5">

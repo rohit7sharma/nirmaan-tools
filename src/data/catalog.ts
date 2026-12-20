@@ -60,7 +60,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Compress, resize, crop, filter, rotate, convert JPG/PNG/WebP, remove solid backgrounds, pick colors, and create favicons.',
     iconName: 'Image',
     accent: 'purple',
-    seoTitle: 'Free Online Image Tools – Compress, Resize, Crop & Convert | Nirmaan Tools',
+    seoTitle: 'Free Online Image Tools – Edit & Convert | Nirmaan Tools',
     seoDescription: 'Edit and optimize images locally in your browser. Compress, resize, crop, rotate, apply filters, convert formats, and generate favicons.'
   },
   {
@@ -70,7 +70,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Create and scan QR codes, generate barcodes, strong passwords, passphrases, UUIDs, hashes, palettes, gradients, and sample text.',
     iconName: 'QrCode',
     accent: 'blue',
-    seoTitle: 'Free QR Code, Barcode, Password & Hash Generators | Nirmaan Tools',
+    seoTitle: 'Free QR, Barcode & Password Generators | Nirmaan Tools',
     seoDescription: 'Generate custom QR codes, scan QR images, create barcodes, strong passwords, UUID v4s, CSS gradients, color palettes, and SHA hashes.'
   },
   {
@@ -80,7 +80,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Free everyday and financial calculators for percentage, age, EMI, GST, loans, BMI, compound interest, SIP, salary, and discounts.',
     iconName: 'Calculator',
     accent: 'purple',
-    seoTitle: 'Free Online Calculators – EMI, GST, Loan, BMI, SIP & Salary | Nirmaan Tools',
+    seoTitle: 'Free Calculators – EMI, GST, Loan & BMI | Nirmaan Tools',
     seoDescription: 'Accurate browser calculators with charts and CSV exports for EMI, loans, GST, compound interest, SIP, BMI, age, salary, and discounts.'
   },
   {
@@ -90,7 +90,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Convert length, weight, temperature, area, volume, speed, time, data storage, pressure, energy, power, angle, fuel, and number bases.',
     iconName: 'ArrowLeftRight',
     accent: 'blue',
-    seoTitle: 'Free Unit Converters – 14 Measurement & Base Converters | Nirmaan Tools',
+    seoTitle: 'Free Unit Converters – 14 Online Tools | Nirmaan Tools',
     seoDescription: 'Instant SI/NIST unit conversions across length, weight, temperature, area, volume, speed, data storage, power, angle, fuel, and base systems.'
   },
   {
@@ -100,8 +100,8 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Count words and characters, convert case, deduplicate, sort, reverse, find/replace, strip HTML, generate slugs, diff, and listen aloud.',
     iconName: 'Type',
     accent: 'purple',
-    seoTitle: 'Free Online Text Tools – Word Counter, Diff, Slug & Case | Nirmaan Tools',
-    seoDescription: 'Clean, analyze, sort, reverse, compare, slugify, read aloud, and encode text online for free inside your browser.'
+    seoTitle: 'Free Text Tools – Word Count, Diff & Case | Nirmaan Tools',
+    seoDescription: 'Clean, count words, convert case, sort, reverse, compare diffs, slugify, read aloud, and encode text online for free inside your browser.'
   },
   {
     slug: 'developer-and-seo',
@@ -110,7 +110,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Format JSON, encode Base64, decode JWTs, test regex, minify CSS/JS, preview Markdown, explain cron, and build SEO meta/robots/sitemap/schema.',
     iconName: 'Code2',
     accent: 'blue',
-    seoTitle: 'Free Developer & SEO Tools – JSON, JWT, Regex & Meta Tags | Nirmaan Tools',
+    seoTitle: 'Free Developer & SEO Tools Online | Nirmaan Tools',
     seoDescription: 'Essential web developer and SEO utilities including JSON formatter, Base64, JWT decoder, regex tester, meta tag, robots.txt, sitemap, and schema generators.'
   },
   {
@@ -120,7 +120,7 @@ export const CATEGORIES: CategoryDefinition[] = [
     description: 'Convert Excel, CSV, JSON, and PDF tables, merge workbooks, inspect CSV datasets, and create or extract compressed ZIP archives.',
     iconName: 'FolderArchive',
     accent: 'purple',
-    seoTitle: 'Free Spreadsheet & ZIP File Tools – Excel, CSV & Archives | Nirmaan Tools',
+    seoTitle: 'Free Excel, CSV & ZIP File Tools Online | Nirmaan Tools',
     seoDescription: 'Convert Excel to CSV, CSV to Excel, XLSX to PDF, JSON to Excel, merge spreadsheets, browse CSVs, and create or extract ZIP files locally.'
   },
 ];

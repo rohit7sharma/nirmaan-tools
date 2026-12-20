@@ -3,6 +3,12 @@ import { Search, ArrowRight, ShieldCheck, Zap, Smartphone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { DynamicIcon } from '../components/DynamicIcon';
 import { AdSlot } from '../components/AdSlot';
+import {
+  AdsterraBanner300x250,
+  AdsterraMobileBanner320x50,
+  AdsterraNativeBanner,
+} from '../components/ads';
+import { ADSTERRA_CONFIG } from '../config/adsterra';
 import type { ToolDefinition } from '../data/catalog';
 import { en } from '../i18n/en';
 
@@ -167,6 +173,8 @@ export const HomePage: React.FC = () => {
                 <img
                   src={HERO_IMG}
                   alt="Translucent glass document sheets and blue and violet optical prisms representing Nirmaan Tools utilities"
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover object-right dark:opacity-85"
                 />
@@ -291,6 +299,10 @@ export const HomePage: React.FC = () => {
 
         <AdSlot slotKey="in-content" />
 
+        {ADSTERRA_CONFIG.placements.homeNativeBanner && (
+          <AdsterraNativeBanner placement="home-between-sections" />
+        )}
+
         {/* Trending & Recently Added split */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-10">
           <div>
@@ -350,6 +362,10 @@ export const HomePage: React.FC = () => {
           </div>
         </section>
 
+        {ADSTERRA_CONFIG.placements.homeBanner300x250 && (
+          <AdsterraBanner300x250 placement="home-content" />
+        )}
+
         {/* Blog guides */}
         <section>
           <div className="flex items-end justify-between gap-4 mb-6">
@@ -387,6 +403,8 @@ export const HomePage: React.FC = () => {
                   <img
                     src={post.imageUrl}
                     alt={post.title}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                   />
@@ -408,6 +426,10 @@ export const HomePage: React.FC = () => {
             ))}
           </div>
         </section>
+
+        {ADSTERRA_CONFIG.placements.homeMobileBanner && (
+          <AdsterraMobileBanner320x50 placement="home-mobile" />
+        )}
 
         <AdSlot slotKey="footer" />
       </div>

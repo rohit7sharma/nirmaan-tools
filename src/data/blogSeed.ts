@@ -23,7 +23,7 @@ export const INITIAL_BLOG_POSTS: BlogArticle[] = [
     readTime: '5 min read',
     publishedAt: '2026-12-10',
     imageUrl: '/src/assets/images/blog_pdf_workflow_1797797465290.jpg',
-    seoTitle: 'How to Compress Large PDF Files Without Losing Quality | Nirmaan Tools',
+    seoTitle: 'Compress Large PDFs Without Losing Quality | Nirmaan Tools',
     seoDescription: 'Learn practical PDF compression profiles so your scanned documents and reports stay sharp while meeting email attachment limits.',
     published: true,
     content: `Large PDF attachments slow down approvals and frequently bounce at the 10 MB or 25 MB email limit. Yet crushing a document too aggressively turns fine legal text and chart labels into unreadable smudges.
@@ -49,7 +49,7 @@ Using Nirmaan Tools’s Compress PDF tool keeps processing local inside your bro
     publishedAt: '2026-12-06',
     imageUrl: '/src/assets/images/blog_image_optimization_1797797465241.jpg',
     seoTitle: 'WebP vs JPG vs PNG for Fast Websites | Nirmaan Tools',
-    seoDescription: 'Compare WebP, JPG, and PNG file sizes, transparency support, and SEO Core Web Vitals impact for modern web pages.',
+    seoDescription: 'Compare WebP, JPG, and PNG file sizes, transparency support, and Core Web Vitals speed impact so your website images load faster.',
     published: true,
     content: `Images account for the largest share of transferred bytes on most content and e-commerce pages. Picking the right format is one of the fastest ways to boost Largest Contentful Paint (LCP).
 
@@ -73,7 +73,7 @@ Using Nirmaan Tools’s Compress PDF tool keeps processing local inside your bro
     publishedAt: '2026-12-01',
     imageUrl: '/src/assets/images/blog_data_spreadsheets_1797797466064.jpg',
     seoTitle: 'Clean & Merge CSV and Excel Files Online | Nirmaan Tools',
-    seoDescription: 'Step-by-step guide to converting JSON, merging monthly CSV/XLSX reports, and exporting clean PDF tables.',
+    seoDescription: 'Step-by-step guide to cleaning headers, converting JSON, merging monthly CSV or XLSX reports, and exporting printable PDF tables.',
     published: true,
     content: `Finance and operations teams often receive weekly exports split across CSVs, legacy Excel workbooks, and API JSON dumps. Manually copying rows introduces silent formatting mistakes.
 

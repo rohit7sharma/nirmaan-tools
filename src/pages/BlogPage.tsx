@@ -61,7 +61,17 @@ export const BlogPage: React.FC<{ postSlug?: string }> = ({ postSlug }) => {
   const post = postSlug ? blogPosts.find((p) => p.slug === postSlug) : undefined;
 
   useEffect(() => {
-    if (post) {
+    if (postSlug && !post) {
+      applySeoMeta(
+        {
+          title: `Article Not Found | ${settings.siteName}`,
+          description: 'The requested article could not be found on the Nirmaan Tools Blog.',
+          canonicalPath: `/blog/${postSlug}`,
+          robots: 'noindex, follow',
+        },
+        settings.canonicalBaseUrl
+      );
+    } else if (post) {
       applySeoMeta(
         {
           title: post.seoTitle,
@@ -97,7 +107,7 @@ export const BlogPage: React.FC<{ postSlug?: string }> = ({ postSlug }) => {
         settings.canonicalBaseUrl
       );
     }
-  }, [post, settings.canonicalBaseUrl]);
+  }, [post, postSlug, settings.canonicalBaseUrl, settings.siteName]);
 
   if (postSlug && !post) {
     return (
@@ -136,7 +146,7 @@ export const BlogPage: React.FC<{ postSlug?: string }> = ({ postSlug }) => {
         </div>
 
         <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 aspect-[16/9] bg-slate-100 dark:bg-slate-800">
-          <img src={post.imageUrl} alt={post.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+          <img src={post.imageUrl} alt={post.title} decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
         </div>
 
         <div className="prose-container max-w-[70ch]">
@@ -180,7 +190,7 @@ export const BlogPage: React.FC<{ postSlug?: string }> = ({ postSlug }) => {
             className="group rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col hover:border-blue-500/60 transition-colors"
           >
             <div className="aspect-[4/3] bg-slate-100 dark:bg-slate-800 overflow-hidden">
-              <img src={item.imageUrl} alt={item.title} referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+              <img src={item.imageUrl} alt={item.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
             </div>
             <div className="p-5 flex-1 flex flex-col">
               <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">

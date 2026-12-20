@@ -121,7 +121,7 @@ export const Footer: React.FC = () => {
           <p>© {new Date().getFullYear()} {settings.siteName}. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span>Files processed locally stay on your device.</span>
-            <a href="/admin" onClick={go('/admin')} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+            <a href="/admin" rel="nofollow" onClick={go('/admin')} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
               Admin
             </a>
           </div>

@@ -31,7 +31,7 @@ export const AboutPage: React.FC = () => {
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-6">
           <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white mb-2">Browser-first privacy</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Our PDF, image, spreadsheet, OCR, calculator, and text tools run directly inside your browser using reliable open-source libraries whenever possible. Your files stay on your device.
+            Our PDF, image, spreadsheet, OCR, calculator, and text tools run directly inside your browser using reliable open-source libraries. Your files stay on your device and are never uploaded to third-party processing servers on static hosting.
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-6">
@@ -40,6 +40,12 @@ export const AboutPage: React.FC = () => {
             Every page is engineered for Core Web Vitals, clean semantic markup, keyboard accessibility, and responsive mobile-first layouts across phones, tablets, and desktops.
           </p>
         </div>
+      </div>
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-2">
+        <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">How we keep {settings.siteName} free</h2>
+        <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+          All {tools.length} utilities are available with no paid plans, subscriptions, or mandatory login. Ongoing hosting and tool maintenance may be supported by non-intrusive display advertising (such as Google AdSense when enabled). We review every guide and calculator formula for clarity and accuracy, and welcome corrections through our Contact page.
+        </p>
       </div>
     </div>
   );
@@ -144,29 +150,33 @@ export const ContactPage: React.FC = () => {
 };
 
 export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'disclaimer' }> = ({ kind }) => {
-  const { settings } = useApp();
+  const { settings, navigate } = useApp();
   const content = {
     privacy: {
       title: 'Privacy Policy',
       path: '/privacy-policy',
+      description: 'Read how Nirmaan Tools protects your files with client-side processing, anonymous analytics, contact form handling, and Google AdSense privacy controls.',
       sections: [
-        { h: 'Document & File Privacy', p: 'Nirmaan Tools processes PDFs, images, QR codes, spreadsheets, ZIP archives, developer snippets, and text locally inside your web browser whenever supported. When server-assisted PDF endpoints are invoked, uploaded files are stored strictly inside an isolated temporary directory and automatically deleted immediately after processing.' },
-        { h: 'Information We Collect', p: 'All 100 tools are free with no user registration or payment collection. We record anonymous aggregate usage counters (page views and tool runs) without personally identifiable information. If you submit the Contact Us form, your name, email, and message are stored securely only for responding to your inquiry.' },
-        { h: 'Third-Party Advertising', p: 'Nirmaan Tools is supported solely by display advertising such as Google AdSense when configured. Third-party ad vendors may use cookies or similar technologies to serve relevant ads in accordance with their own privacy policies and applicable regional consent laws (GDPR, UK GDPR, CCPA).' },
+        { h: 'Document & File Privacy', p: 'Nirmaan Tools processes PDFs, images, QR codes, spreadsheets, ZIP archives, developer snippets, and text locally inside your web browser. On our static Cloudflare Workers deployment, no backend server receives or stores the files you drop into our tools.' },
+        { h: 'Information We Collect', p: 'All 100 tools are free with no user registration or payment collection. We record anonymous aggregate usage counters (page views and tool runs) without personally identifiable information. If you submit the Contact Us form, your name, email, and message are stored securely in Firebase Firestore solely to respond to your inquiry.' },
+        { h: 'Third-Party Advertising (Google AdSense & Adsterra)', p: 'Nirmaan Tools may display ads served by Google AdSense, Adsterra, or other third-party ad vendors when configured. These advertising partners may use cookies (including the DoubleClick cookie for Google) or similar technologies to serve and measure ads in accordance with their own privacy policies. Visitors may opt out of personalized advertising by visiting Google Ad Settings (https://adssettings.google.com/) and can review applicable rights under GDPR, UK GDPR, and CCPA.' },
+        { h: 'Contact & Privacy Requests', p: `For questions about this policy or requests to delete a submitted contact inquiry, email ${settings.contactEmail} or use our Contact Us form.` },
       ],
     },
     cookie: {
       title: 'Cookie Policy',
       path: '/cookie-policy',
+      description: 'Learn how Nirmaan Tools uses essential browser local storage, optional Google AdSense or Adsterra advertising cookies, and how to manage cookies anytime.',
       sections: [
-        { h: 'Essential Local Storage', p: 'Nirmaan Tools stores your light/dark theme preference (nirmaan-theme) and anonymous daily session flags inside your browser local storage so core preferences persist between visits.' },
-        { h: 'Advertising Cookies', p: 'When display advertisements such as Google AdSense are enabled, Google and third-party ad partners may place cookies to measure ad performance, limit repetition, or personalize ads where permitted by your consent settings. Visitors can opt out of personalized advertising through Google Ad Settings or standard browser privacy controls.' },
+        { h: 'Essential Local Storage', p: 'Nirmaan Tools stores your light/dark theme preference (nirmaan-theme) and anonymous daily session flags inside your browser local storage so core interface preferences persist between visits.' },
+        { h: 'Advertising Cookies', p: 'When display advertisements such as Google AdSense or Adsterra are enabled, ad partners may place cookies to measure ad performance, limit repetition, or personalize ads where permitted by your consent settings. Visitors can opt out of personalized advertising through Google Ad Settings (https://adssettings.google.com/) or standard browser privacy controls.' },
         { h: 'Managing Cookies', p: 'You can inspect, block, or clear cookies and local storage at any time inside your browser settings. All 100 tools remain completely functional even with cookies or ad scripts blocked.' },
       ],
     },
     terms: {
       title: 'Terms & Conditions',
       path: '/terms',
+      description: 'Review the free-use Terms & Conditions for Nirmaan Tools, covering acceptable use, authorized PDF unlocking, intellectual property, and service limits.',
       sections: [
         { h: 'Free Service & Acceptable Use', p: 'All 100 utilities on Nirmaan Tools are provided free of charge for lawful purposes with no mandatory login or subscription. The Unlock PDF tool may only be used on documents you own or are explicitly authorized to decrypt using the valid document password.' },
         { h: 'Intellectual Property', p: 'You retain full ownership of all documents, images, spreadsheets, and text you process through Nirmaan Tools. We claim no rights over your content.' },
@@ -176,9 +186,10 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'discl
     disclaimer: {
       title: 'Disclaimer',
       path: '/disclaimer',
+      description: 'Important disclaimer for Nirmaan Tools financial, tax, and health calculators, general utility outputs, external links, and display advertising disclosures.',
       sections: [
         { h: 'Financial, Health & Tax Calculators', p: 'Outputs from the EMI, Loan, GST, Salary, Profit & Loss, Compound Interest, SIP, BMI, and Discount calculators are provided for informational estimation only and do not constitute legal, medical, tax, accounting, or financial advice.' },
-        { h: 'Advertising Disclosure', p: 'Display advertisement placements fund free hosting and maintenance across all 100 utilities. Nirmaan Tools makes no guarantees regarding third-party ad network approval, earnings, or external offers.' },
+        { h: 'Advertising & External Links Disclosure', p: 'Display advertisement placements may fund free hosting and maintenance across all 100 utilities. Nirmaan Tools makes no guarantees regarding third-party offers, linked external websites, or ad network approval and earnings.' },
       ],
     },
   }[kind];
@@ -187,12 +198,20 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'discl
     applySeoMeta(
       {
         title: `${content.title} | ${settings.siteName}`,
-        description: `${content.title} for ${settings.siteName} online utilities.`,
+        description: content.description,
         canonicalPath: content.path,
       },
       settings.canonicalBaseUrl
     );
-  }, [content.path, content.title, settings]);
+  }, [content.description, content.path, content.title, settings]);
+
+  const relatedLinks = [
+    { label: 'Privacy Policy', path: '/privacy-policy' },
+    { label: 'Cookie Policy', path: '/cookie-policy' },
+    { label: 'Terms & Conditions', path: '/terms' },
+    { label: 'Disclaimer', path: '/disclaimer' },
+    { label: 'Contact Us', path: '/contact' },
+  ].filter((l) => l.path !== content.path);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
@@ -208,6 +227,21 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'discl
           </section>
         ))}
       </div>
+      <nav aria-label="Related policies" className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-x-5 gap-y-2 text-xs">
+        {relatedLinks.map((link) => (
+          <a
+            key={link.path}
+            href={link.path}
+            onClick={(e) => {
+              e.preventDefault();
+              navigate(link.path);
+            }}
+            className="text-blue-600 dark:text-blue-400 hover:underline"
+          >
+            {link.label}
+          </a>
+        ))}
+      </nav>
     </div>
   );
 };

@@ -40,6 +40,14 @@ import { useApp, DEFAULT_AD_PLACEMENTS, type AdPlacementRecord, type SiteSetting
 import { CATEGORIES, TOOLS, type ToolDefinition } from '../data/catalog';
 import { INITIAL_BLOG_POSTS } from '../data/blogSeed';
 import { applySeoMeta } from '../lib/seo';
+import { ADSTERRA_CONFIG } from '../config/adsterra';
+import {
+  SOCIAL_BAR_DISMISSED_KEY,
+  SOCIAL_BAR_STATE_EVENT,
+  dismissSocialBar,
+  isSocialBarDismissed,
+  resetSocialBarDismissed,
+} from '../lib/adsterra';
 
 type AdminTab = 'analytics' | 'tools' | 'categories' | 'blog' | 'ads' | 'messages' | 'settings';
 
@@ -129,12 +137,27 @@ export const AdminPage: React.FC = () => {
 
   // Site settings state
   const [settingsDraft, setSettingsDraft] = useState<SiteSettings>(settings);
+  const [socialBarDismissed, setSocialBarDismissed] = useState<boolean>(() => isSocialBarDismissed());
+
+  useEffect(() => {
+    const sync = () => setSocialBarDismissed(isSocialBarDismissed());
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SOCIAL_BAR_DISMISSED_KEY || e.key === null) sync();
+    };
+    window.addEventListener(SOCIAL_BAR_STATE_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(SOCIAL_BAR_STATE_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
 
   useEffect(() => {
     applySeoMeta({
       title: 'Admin Dashboard | Nirmaan Tools',
       description: 'Manage Nirmaan Tools catalog, categories, SEO metadata, blog articles, ad placements, analytics, and settings.',
       canonicalPath: '/admin',
+      robots: 'noindex, nofollow',
     });
   }, []);
 
@@ -879,6 +902,46 @@ export const AdminPage: React.FC = () => {
               <button type="button" onClick={saveAdPlacements} disabled={saving} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">
                 <Save className="w-4 h-4" /> Save Monetization Config
               </button>
+
+              <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                <div>
+                  <h3 className="text-base font-bold">Adsterra Social Bar (Testing Control)</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    Zone ID {ADSTERRA_CONFIG.socialBar.zoneId} · Config status:{' '}
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      {ADSTERRA_CONFIG.enabled && ADSTERRA_CONFIG.socialBar.enabled ? 'Enabled' : 'Disabled in config'}
+                    </span>
+                    {' · '}This browser:{' '}
+                    <span className="font-semibold text-slate-700 dark:text-slate-200">
+                      {socialBarDismissed ? 'Hidden (dismissed)' : 'Visible / Ready'}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetSocialBarDismissed();
+                      setSocialBarDismissed(false);
+                      flash('Social Bar dismissal cleared for this browser. It can display again.');
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-xs font-semibold"
+                  >
+                    Show Social Bar again
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissSocialBar();
+                      setSocialBarDismissed(true);
+                      flash('Social Bar dismissed and hidden on this browser.');
+                    }}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
+                  >
+                    Dismiss on this browser
+                  </button>
+                </div>
+              </div>
             </div>
           )}
 
@@ -930,7 +993,7 @@ export const AdminPage: React.FC = () => {
                 <input value={settingsDraft.tagline} onChange={(e) => setSettingsDraft({ ...settingsDraft, tagline: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2" />
               </label>
               <label className="block space-y-1 text-sm">
-                <span className="font-medium">Canonical Base URL (e.g. https://nirmaantools.pages.dev)</span>
+                <span className="font-medium">Canonical Base URL (e.g. https://nirmaan-tools.nirmaan-tools.workers.dev)</span>
                 <input value={settingsDraft.canonicalBaseUrl} onChange={(e) => setSettingsDraft({ ...settingsDraft, canonicalBaseUrl: e.target.value })} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-xs" />
               </label>
               <label className="block space-y-1 text-sm">

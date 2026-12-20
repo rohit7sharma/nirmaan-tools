@@ -2,6 +2,8 @@ export interface SeoMetaPayload {
   title: string;
   description: string;
   canonicalPath: string;
+  robots?: string;
+  ogImage?: string;
   schemaType?: 'WebApplication' | 'CollectionPage' | 'Article' | 'AboutPage' | 'ContactPage';
   breadcrumbs?: { name: string; path: string }[];
   faqs?: { question: string; answer: string }[];
@@ -12,6 +14,8 @@ export interface SeoMetaPayload {
     image?: string;
   };
 }
+
+const DEFAULT_OG_IMAGE_PATH = '/src/assets/images/hero_toolverse_workspace_1797797463825.jpg';
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -26,14 +30,19 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
 export function applySeoMeta(meta: SeoMetaPayload, baseOrigin?: string) {
   const origin = (baseOrigin && baseOrigin.startsWith('http') ? baseOrigin : window.location.origin).replace(/\/$/, '');
   const fullUrl = `${origin}${meta.canonicalPath.startsWith('/') ? meta.canonicalPath : `/${meta.canonicalPath}`}`;
+  const rawImage = meta.ogImage || meta.article?.image || DEFAULT_OG_IMAGE_PATH;
+  const fullImage = rawImage.startsWith('http') ? rawImage : `${origin}${rawImage.startsWith('/') ? rawImage : `/${rawImage}`}`;
 
   document.title = meta.title;
   upsertMeta('name', 'description', meta.description);
+  upsertMeta('name', 'robots', meta.robots || 'index, follow');
   upsertMeta('property', 'og:title', meta.title);
   upsertMeta('property', 'og:description', meta.description);
   upsertMeta('property', 'og:url', fullUrl);
+  upsertMeta('property', 'og:image', fullImage);
   upsertMeta('name', 'twitter:title', meta.title);
   upsertMeta('name', 'twitter:description', meta.description);
+  upsertMeta('name', 'twitter:image', fullImage);
 
   let canonical = document.head.querySelector('link[rel="canonical"]');
   if (!canonical) {

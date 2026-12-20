@@ -9,17 +9,33 @@ import { ToolPage } from './pages/ToolPage';
 import { BlogPage } from './pages/BlogPage';
 import { AboutPage, ContactPage, LegalPage } from './pages/StaticPages';
 import { applySeoMeta } from './lib/seo';
+import { AdsterraSocialBar } from './components/ads';
 
 const AdminPage = React.lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage }))
 );
 
+const KNOWN_STATIC_PATHS = new Set([
+  '/',
+  '/tools',
+  '/categories',
+  '/blog',
+  '/about',
+  '/contact',
+  '/privacy-policy',
+  '/cookie-policy',
+  '/terms',
+  '/disclaimer',
+  '/admin',
+]);
+
 const RouterView: React.FC = () => {
   const { path, settings, trackPageView, navigate } = useApp();
 
   useEffect(() => {
+    const cleanPath = path.replace(/\/+$/, '') || '/';
     trackPageView(path);
-    if (path === '/') {
+    if (cleanPath === '/') {
       applySeoMeta(
         {
           title: settings.defaultMetaTitle,
@@ -29,8 +45,23 @@ const RouterView: React.FC = () => {
         },
         settings.canonicalBaseUrl
       );
+    } else if (
+      !KNOWN_STATIC_PATHS.has(cleanPath) &&
+      !cleanPath.startsWith('/category/') &&
+      !cleanPath.startsWith('/tool/') &&
+      !cleanPath.startsWith('/blog/')
+    ) {
+      applySeoMeta(
+        {
+          title: `Page Not Found | ${settings.siteName}`,
+          description: 'The page you requested could not be found on Nirmaan Tools.',
+          canonicalPath: cleanPath,
+          robots: 'noindex, follow',
+        },
+        settings.canonicalBaseUrl
+      );
     }
-  }, [path, settings.defaultMetaTitle, settings.defaultMetaDescription, settings.canonicalBaseUrl, trackPageView]);
+  }, [path, settings.defaultMetaTitle, settings.defaultMetaDescription, settings.canonicalBaseUrl, settings.siteName, trackPageView]);
 
   const clean = path.replace(/\/+$/, '') || '/';
 
@@ -87,6 +118,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
         <Footer />
+        <AdsterraSocialBar />
       </div>
     </AppProvider>
   );

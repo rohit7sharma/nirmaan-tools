@@ -3,6 +3,8 @@ import { Search, ChevronRight, ArrowRight } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ToolCard } from './HomePage';
 import { AdSlot } from '../components/AdSlot';
+import { AdsterraMobileBanner320x50, AdsterraNativeBanner } from '../components/ads';
+import { ADSTERRA_CONFIG } from '../config/adsterra';
 import { DynamicIcon } from '../components/DynamicIcon';
 import { applySeoMeta } from '../lib/seo';
 
@@ -173,6 +175,14 @@ export const CatalogPage: React.FC<{ categorySlug?: string; categoriesOverview?:
           })}
         </div>
 
+        {ADSTERRA_CONFIG.placements.categoryNativeBanner && (
+          <AdsterraNativeBanner placement="categories-overview" />
+        )}
+
+        {ADSTERRA_CONFIG.placements.categoryMobileBanner && (
+          <AdsterraMobileBanner320x50 placement="categories-mobile" />
+        )}
+
         <AdSlot slotKey="footer" />
       </div>
     );
@@ -269,6 +279,14 @@ export const CatalogPage: React.FC<{ categorySlug?: string; categoriesOverview?:
             />
           ))}
         </div>
+      )}
+
+      {ADSTERRA_CONFIG.placements.categoryNativeBanner && (
+        <AdsterraNativeBanner placement="category-page" />
+      )}
+
+      {ADSTERRA_CONFIG.placements.categoryMobileBanner && (
+        <AdsterraMobileBanner320x50 placement="category-mobile" />
       )}
 
       <AdSlot slotKey="footer" />
