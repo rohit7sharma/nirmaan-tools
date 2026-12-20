@@ -1,0 +1,252 @@
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { ChevronRight, ChevronDown, ShieldCheck, Loader2 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { getRelatedTools } from '../data/catalog';
+import { applySeoMeta } from '../lib/seo';
+import { DynamicIcon } from '../components/DynamicIcon';
+import { AdSlot } from '../components/AdSlot';
+import { ToolCard } from './HomePage';
+
+const PdfToolsEngine = lazy(() =>
+  import('../tools/PdfToolsEngine').then((m) => ({ default: m.PdfToolsEngine }))
+);
+const ImageToolsEngine = lazy(() =>
+  import('../tools/ImageToolsEngine').then((m) => ({ default: m.ImageToolsEngine }))
+);
+const GeneratorToolsEngine = lazy(() =>
+  import('../tools/GeneratorToolsEngine').then((m) => ({ default: m.GeneratorToolsEngine }))
+);
+const CalculatorEngine = lazy(() =>
+  import('../tools/CalculatorEngine').then((m) => ({ default: m.CalculatorEngine }))
+);
+const UnitConverterEngine = lazy(() =>
+  import('../tools/UnitConverterEngine').then((m) => ({ default: m.UnitConverterEngine }))
+);
+const TextToolsEngine = lazy(() =>
+  import('../tools/TextToolsEngine').then((m) => ({ default: m.TextToolsEngine }))
+);
+const DeveloperSeoEngine = lazy(() =>
+  import('../tools/DeveloperSeoEngine').then((m) => ({ default: m.DeveloperSeoEngine }))
+);
+const SpreadsheetToolsEngine = lazy(() =>
+  import('../tools/SpreadsheetToolsEngine').then((m) => ({ default: m.SpreadsheetToolsEngine }))
+);
+const ZipToolsEngine = lazy(() =>
+  import('../tools/ZipToolsEngine').then((m) => ({ default: m.ZipToolsEngine }))
+);
+
+const EngineLoader = () => (
+  <div className="py-14 flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+    <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+    <span>Loading tool engine...</span>
+  </div>
+);
+
+export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
+  const { tools, categories, navigate, trackToolRun, settings } = useApp();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const tool = tools.find((t) => t.slug === slug);
+  const category = tool ? categories.find((c) => c.slug === tool.category) : undefined;
+
+  useEffect(() => {
+    if (!tool) return;
+    applySeoMeta(
+      {
+        title: tool.seoTitle,
+        description: tool.seoDescription,
+        canonicalPath: `/tool/${tool.slug}`,
+        schemaType: 'WebApplication',
+        breadcrumbs: [
+          { name: 'Home', path: '/' },
+          { name: category?.name || 'Tools', path: category ? `/category/${category.slug}` : '/tools' },
+          { name: tool.name, path: `/tool/${tool.slug}` },
+        ],
+        faqs: tool.faqs,
+      },
+      settings.canonicalBaseUrl
+    );
+    setOpenFaq(0);
+  }, [tool, category, settings.canonicalBaseUrl]);
+
+  if (!tool) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
+        <h1 className="font-display text-3xl font-bold text-slate-900 dark:text-white">Tool not found</h1>
+        <p className="text-slate-600 dark:text-slate-400">This tool may have been renamed or disabled.</p>
+        <button type="button" onClick={() => navigate('/tools')} className="px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">
+          Browse All Tools
+        </button>
+      </div>
+    );
+  }
+
+  const related = getRelatedTools(tool, 4);
+  const handleRun = () => trackToolRun(tool.slug);
+
+  const renderEngine = () => {
+    switch (tool.category) {
+      case 'pdf-tools':
+        return <PdfToolsEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'image-tools':
+        return <ImageToolsEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'qr-and-generators':
+        return <GeneratorToolsEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'calculators':
+        return <CalculatorEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'unit-converters':
+        return <UnitConverterEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'text-tools':
+        return <TextToolsEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'developer-and-seo':
+        return <DeveloperSeoEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      case 'specialized-file-tools':
+        if (tool.slug === 'zip-creator' || tool.slug === 'zip-extractor') {
+          return <ZipToolsEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+        }
+        return <SpreadsheetToolsEngine key={tool.slug} slug={tool.slug} onRun={handleRun} />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
+      {/* Breadcrumbs */}
+      <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} className="hover:text-blue-600">Home</a>
+        <ChevronRight className="w-3.5 h-3.5" />
+        {category && (
+          <>
+            <a href={`/category/${category.slug}`} onClick={(e) => { e.preventDefault(); navigate(`/category/${category.slug}`); }} className="hover:text-blue-600">
+              {category.name}
+            </a>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </>
+        )}
+        <span className="text-slate-900 dark:text-slate-100 font-medium">{tool.name}</span>
+      </nav>
+
+      {/* Main layout with spaciously separated sidebar ad slot */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="lg:col-span-9 space-y-8">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 to-violet-600 text-white flex items-center justify-center shrink-0">
+              <DynamicIcon name={tool.iconName} className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+                {tool.name}
+              </h1>
+              <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1.5 max-w-2xl">
+                {tool.description}
+              </p>
+            </div>
+          </div>
+
+          {/* Interactive Tool Surface (kept strictly clear of ads) */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 shadow-sm">
+            <Suspense fallback={<EngineLoader />}>
+              {renderEngine()}
+            </Suspense>
+            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+              <span>100% free with no login. Your inputs and files stay on your device wherever browser processing is supported.</span>
+            </div>
+          </div>
+
+          {/* How to use */}
+          <section className="space-y-4">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              How to use {tool.name}
+            </h2>
+            <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {tool.steps.map((step, i) => (
+                <li key={i} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4">
+                  <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1.5 tabular-nums">
+                    0{i + 1}. Step {i + 1}
+                  </div>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{step}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* Ad unit placed cleanly below instructional content, well clear of tool controls & download button */}
+          <AdSlot slotKey="in-content" className="my-4" />
+
+          {/* FAQs */}
+          <section className="space-y-4">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Frequently asked questions
+            </h2>
+            <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              {tool.faqs.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={idx}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
+                    >
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white">{faq.question}</span>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                        {faq.answer}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* Sidebar */}
+        <aside className="lg:col-span-3 space-y-6 lg:sticky lg:top-24">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">More in {category?.name}</h3>
+            <ul className="space-y-1.5 text-sm">
+              {tools
+                .filter((t) => t.category === tool.category && t.slug !== tool.slug)
+                .slice(0, 6)
+                .map((item) => (
+                  <li key={item.slug}>
+                    <a
+                      href={`/tool/${item.slug}`}
+                      onClick={(e) => { e.preventDefault(); navigate(`/tool/${item.slug}`); }}
+                      className="flex items-center gap-2 py-1 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                    >
+                      <DynamicIcon name={item.iconName} className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{item.name}</span>
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
+
+          <AdSlot slotKey="sidebar" />
+        </aside>
+      </div>
+
+      {/* Related tools */}
+      <section className="pt-8 border-t border-slate-200 dark:border-slate-800 space-y-5">
+        <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Related tools</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {related.map((rel) => (
+            <ToolCard
+              key={rel.slug}
+              tool={rel}
+              categoryName={categories.find((c) => c.slug === rel.category)?.name}
+              onOpen={() => navigate(`/tool/${rel.slug}`)}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+};
