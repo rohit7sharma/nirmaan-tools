@@ -545,4 +545,259 @@ export const TOOL_CONTENT: Partial<Record<string, ToolEditorialContent>> = {
     ],
     relatedSlugs: ['pdf-to-word', 'pdf-to-excel', 'image-compressor', 'compress-pdf'],
   },
+
+  'rotate-pdf': {
+    intro:
+      'Rotate PDF permanently turns sideways or upside-down PDF pages upright inside your browser without uploading the file anywhere. It is useful for fixing scanned contracts, mixed-orientation decks, or receipt packets before sharing or printing.',
+    whatItDoes:
+      'Using pdf-lib, the tool adds your chosen rotation angle (90° clockwise, 180° upside down, or 270° counter-clockwise) modulo 360 to each target page’s rotation metadata. Because it updates PDF page rotation directly rather than rendering images, selectable text and vector graphics remain intact.',
+    steps: [
+      'Upload a single .pdf file (up to 25 MB) into the input area.',
+      'Select a rotation angle: 90° Clockwise, 180° Upside down, or 270° Counter-clockwise.',
+      'Enter target pages using comma-separated numbers or ranges (e.g. 1, 3-4), or clear the field to rotate every page.',
+      'Click Process File and download the permanently rotated file (basename-rotated.pdf).',
+    ],
+    example: {
+      title: 'Fixing two sideways scanned pages in a 5-page report',
+      input: 'report.pdf (5 pages), angle: 90° Clockwise, pages: 2, 4',
+      output: 'report-rotated.pdf with pages 2 and 4 permanently rotated 90° clockwise while pages 1, 3, and 5 stay unchanged.',
+    },
+    formats: {
+      input: '.pdf (single file)',
+      output: '.pdf (basename-rotated.pdf, non-rasterized)',
+      maxSize: '25 MB per file',
+    },
+    limitations: [
+      'When a PDF loads, the Pages field pre-fills with 1-2 for multi-page documents (or 1 for single-page files) — clear the field completely if you want to rotate all pages.',
+      'Rotation is additive relative to each page’s existing rotation angle (current + selected mod 360).',
+      'Out-of-range page entries are ignored rather than raising an error, and password-protected PDFs cannot be rotated until unlocked with Unlock PDF.',
+    ],
+    faqs: [
+      {
+        question: 'Is the PDF rotation permanent in other viewers and printers?',
+        answer:
+          'Yes. Rotate PDF updates each page’s stored PDF rotation property using pdf-lib and saves a new file, so the upright orientation persists in Chrome, Adobe Acrobat, macOS Preview, and printers.',
+      },
+      {
+        question: 'How do I rotate every page instead of only pages 1–2?',
+        answer:
+          'Multi-page PDFs pre-fill the Pages field with 1-2 by default. Clear that input box so it is completely blank, and the tool will rotate all pages in the document.',
+      },
+      {
+        question: 'Can I rotate only specific pages like 1 and 3–4?',
+        answer:
+          'Yes. Type comma-separated page numbers and hyphenated ranges such as 1, 3-4 in the Pages field to leave the remaining pages untouched.',
+      },
+      {
+        question: 'Does Rotate PDF convert pages into images or reduce text sharpness?',
+        answer:
+          'No. It modifies page rotation metadata directly via pdf-lib without rasterizing pages, preserving selectable text, fonts, and embedded vector quality.',
+      },
+    ],
+    relatedSlugs: ['reorder-pdf-pages', 'delete-pdf-pages', 'merge-pdf', 'image-rotator-flipper'],
+  },
+
+  'add-pdf-watermark': {
+    intro:
+      'Add PDF Watermark stamps diagonal or horizontal text labels such as DRAFT, CONFIDENTIAL, or INTERNAL USE ONLY across every page of a PDF locally in your browser. It helps mark document review status clearly before sending drafts to clients or teams.',
+    whatItDoes:
+      'Using pdf-lib and its built-in HelveticaBold font, the tool draws your watermark text centered vertically across every page with customizable font size (16–96 pt), opacity (8%–90%), rotation angle (-60° to 60°), and hex color. Existing page contents remain intact and are not rasterized.',
+    steps: [
+      'Upload a single .pdf file (up to 25 MB) into the drop zone.',
+      'Replace the default watermark text ("CONFIDENTIAL") with your own label.',
+      'Adjust Font size (16–96 pt), Opacity (8%–90%), Angle (-60° to 60°), and Color as needed.',
+      'Click Process File and download the stamped PDF (basename-watermarked.pdf).',
+    ],
+    example: {
+      title: 'Marking a proposal draft before internal review',
+      input: 'proposal.pdf, text: "DRAFT", size: 48pt, opacity: 24%, angle: 35°, color: #2563EB',
+      output: 'proposal-watermarked.pdf with a semi-transparent blue DRAFT stamp centered across every page.',
+    },
+    formats: {
+      input: '.pdf (single file)',
+      output: '.pdf (basename-watermarked.pdf, vector text overlay)',
+      maxSize: '25 MB per file',
+    },
+    limitations: [
+      'Supports text watermarks only — image or logo watermarks cannot be uploaded.',
+      'Applies the same watermark to every page; selective page-range watermarking is not supported.',
+      'Uses standard PDF HelveticaBold encoding, so emoji and non-Latin Unicode scripts are not supported, and visual watermarks do not prevent someone from copying or editing the file.',
+    ],
+    faqs: [
+      {
+        question: 'Can I upload a PNG logo image as a PDF watermark?',
+        answer:
+          'No. Add PDF Watermark stamps text labels only using pdf-lib’s built-in HelveticaBold font. Image or logo watermarks are not currently supported.',
+      },
+      {
+        question: 'Which watermark appearance settings can I customize?',
+        answer:
+          'You can change the text (default "CONFIDENTIAL"), font size from 16 to 96 pt (default 44 pt), opacity from 8% to 90% (default 28%), angle from -60° to 60° (default 35°), and color (default #2563EB).',
+      },
+      {
+        question: 'Can I stamp a watermark on only page 1 or skip certain pages?',
+        answer:
+          'No. The watermark is applied uniformly across every page in the uploaded PDF. Split the document first with Split PDF if only specific pages need a stamp.',
+      },
+      {
+        question: 'Does a text watermark lock or protect a PDF from editing?',
+        answer:
+          'No. It is a visible label drawn onto each page for identification (such as DRAFT or CONFIDENTIAL), not encryption or digital rights protection.',
+      },
+    ],
+    relatedSlugs: ['add-page-numbers-pdf', 'merge-pdf', 'compress-pdf', 'pdf-to-jpg'],
+  },
+
+  'add-page-numbers-pdf': {
+    intro:
+      'Add Page Numbers to PDF places clean, consistent page numbering in the header or footer of every PDF page inside your browser. It is handy for legal packets, study packs, printed handouts, and merged reports that lack pagination.',
+    whatItDoes:
+      'Using pdf-lib with standard Helvetica in slate gray, the tool draws either "Page X of Y" or number-only ("X") labels at bottom-center (default), bottom-right, or top-right positions with adjustable font size (8–24 pt) and starting number (minimum 1). Original page content is preserved without rasterizing.',
+    steps: [
+      'Upload a single .pdf file (up to 25 MB) into the input area.',
+      'Choose Position (Bottom center, Bottom right, or Top right) and Format ("Page X of Y" or "Number only").',
+      'Set Font size (8–24 pt, default 11 pt) and Starting number (default 1).',
+      'Click Process File and download basename-numbered.pdf.',
+    ],
+    example: {
+      title: 'Numbering an appendix that starts at page 11',
+      input: 'appendix.pdf (5 pages), Position: Bottom right, Format: Page X of Y, Starting number: 11',
+      output: 'appendix-numbered.pdf labeled "Page 11 of 15" through "Page 15 of 15" in the bottom-right footer.',
+    },
+    formats: {
+      input: '.pdf (single file)',
+      output: '.pdf (basename-numbered.pdf, vector text overlay)',
+      maxSize: '25 MB per file',
+    },
+    limitations: [
+      'Numbers are added to every page — there is no built-in option to skip a cover page automatically (separate the cover with Split PDF first, number the body, then rejoin with Merge PDF).',
+      'Only three fixed placements are offered: bottom center (y=24 pt), bottom right (y=24 pt, 28 pt right margin), and top right (30 pt from top, 28 pt right margin).',
+      'Password-protected PDFs must be unlocked first, and existing content very close to the footer or top-right corner may sit behind the label.',
+    ],
+    faqs: [
+      {
+        question: 'Can I start page numbering from a number other than 1?',
+        answer:
+          'Yes. Enter any integer starting from 1 in Starting number. When using "Page X of Y", the total count automatically shifts to match (for example, 5 pages starting at 11 outputs "Page 11 of 15" through "Page 15 of 15").',
+      },
+      {
+        question: 'Which positions and label formats are available?',
+        answer:
+          'You can place labels at Bottom center (default), Bottom right, or Top right, and choose between "Page X of Y" (default) or number only ("X") in 8–24 pt Helvetica.',
+      },
+      {
+        question: 'Can I skip numbering on the cover page?',
+        answer:
+          'Not automatically inside this tool — every page in the uploaded file is numbered. As a workaround, separate the cover with Split PDF, number the remaining pages, and reattach the cover using Merge PDF.',
+      },
+      {
+        question: 'Does adding page numbers flatten text or lower PDF quality?',
+        answer:
+          'No. Numbers are drawn directly as vector text via pdf-lib, so original selectable text, graphics, and page resolution stay intact.',
+      },
+    ],
+    relatedSlugs: ['add-pdf-watermark', 'merge-pdf', 'reorder-pdf-pages', 'split-pdf'],
+  },
+
+  'delete-pdf-pages': {
+    intro:
+      'Delete PDF Pages removes unwanted blank, outdated, or duplicate pages from a PDF directly inside your browser. It gives you a clean trimmed copy while leaving your original file completely untouched.',
+    whatItDoes:
+      'The tool parses your page-deletion expression with parsePageRangeClient (comma-separated numbers and hyphenated ranges), filters out matching pages, and copies the remaining pages into a brand-new PDF using pdf-lib without rasterizing.',
+    steps: [
+      'Upload a single .pdf file (up to 25 MB) into the input drop zone.',
+      'Check the detected page count displayed above the input controls.',
+      'Type the page numbers or ranges to remove (e.g. 2, 4-5) in Pages to delete.',
+      'Click Process File and download the trimmed document (basename-trimmed.pdf).',
+    ],
+    example: {
+      title: 'Removing a blank cover and trailing appendix from a 6-page PDF',
+      input: 'packet.pdf (6 pages), Pages to delete: 1, 5-6',
+      output: 'packet-trimmed.pdf containing only original pages 2, 3, and 4 with selectable text preserved.',
+    },
+    formats: {
+      input: '.pdf (single file)',
+      output: '.pdf (basename-trimmed.pdf, non-rasterized)',
+      maxSize: '25 MB per file',
+    },
+    limitations: [
+      'At least one page must remain — attempting to delete every page triggers an error ("Cannot delete every page. Keep at least 1 page.").',
+      'Invalid or out-of-range page numbers in a mixed entry are ignored; if no valid pages match, processing stops with a range error.',
+      'Password-protected PDFs cannot be modified until unlocked with Unlock PDF.',
+    ],
+    faqs: [
+      {
+        question: 'How do I list multiple pages or ranges to delete?',
+        answer:
+          'Enter comma-separated page numbers and hyphenated ranges such as 2, 4-5 or 1, 3-4. Check the detected page count shown above the box to confirm valid numbers.',
+      },
+      {
+        question: 'What happens if I try to delete every page in the PDF?',
+        answer:
+          'The tool blocks empty PDF output and displays an error reminding you to keep at least 1 page.',
+      },
+      {
+        question: 'Will removing pages overwrite my original PDF file?',
+        answer:
+          'No. Processing runs in browser memory and exports a separate download named basename-trimmed.pdf, leaving the file on your device unchanged.',
+      },
+      {
+        question: 'How is Delete PDF Pages different from Split PDF?',
+        answer:
+          'Delete PDF Pages lets you specify the pages to drop and keeps everything else. Split PDF works the opposite way — you enter the pages to keep or break every page into individual files inside a ZIP.',
+      },
+    ],
+    relatedSlugs: ['split-pdf', 'reorder-pdf-pages', 'merge-pdf', 'rotate-pdf'],
+  },
+
+  'reorder-pdf-pages': {
+    intro:
+      'Reorder PDF Pages rearranges the sequence of pages inside a PDF using a simple typed order, right in your browser. It is helpful for reversing scan stacks, moving summary pages to the front, or repeating a template page without desktop editors.',
+    whatItDoes:
+      'When your PDF loads, the sequence input pre-fills with the reversed page order (for example, "3, 2, 1" on a 3-page file). It splits your input on commas, semicolons, or whitespace, validates every integer is between 1 and the total page count, and builds a new PDF via pdf-lib copyPages.',
+    steps: [
+      'Upload a single .pdf file (up to 25 MB) into the input area.',
+      'Review the detected page count and edit the New page sequence box (pre-filled in reverse order).',
+      'Type individual page numbers separated by commas, spaces, or semicolons (duplicates are allowed, e.g. 3, 1, 2, 1).',
+      'Click Process File and download basename-reordered.pdf.',
+    ],
+    example: {
+      title: 'Moving the executive summary to page 1 and reversing two appendices',
+      input: 'report.pdf (4 pages), New page sequence: 4, 1, 3, 2',
+      output: 'report-reordered.pdf containing original pages in the exact order 4 → 1 → 3 → 2.',
+    },
+    formats: {
+      input: '.pdf (single file)',
+      output: '.pdf (basename-reordered.pdf, non-rasterized)',
+      maxSize: '25 MB per file',
+    },
+    limitations: [
+      'Enter individual page numbers only — hyphenated ranges such as 1-3 are not supported and will fail validation.',
+      'Uses typed page numbers rather than drag-and-drop visual thumbnails; check your original PDF first if you need to inspect page contents.',
+      'Any page number left out of the sequence is omitted from the output, and password-protected PDFs must be unlocked first.',
+    ],
+    faqs: [
+      {
+        question: 'Why does the input box already show numbers in reverse order when I upload a PDF?',
+        answer:
+          'Upon loading a PDF, the tool automatically pre-fills the sequence field in reverse order (such as 3, 2, 1) as a shortcut for reversing scan stacks. Replace it with any custom order you want.',
+      },
+      {
+        question: 'Can I duplicate or omit pages using the sequence field?',
+        answer:
+          'Yes. Repeating a number like 1, 2, 1 inserts page 1 twice, and leaving a page number out omits that page from the downloaded PDF.',
+      },
+      {
+        question: 'Does Reorder PDF Pages accept hyphenated ranges like "1-3"?',
+        answer:
+          'No. Each token separated by commas, spaces, or semicolons must be an exact whole page number between 1 and the PDF’s total page count. Any invalid token triggers a validation error.',
+      },
+      {
+        question: 'Are text, links, and formatting preserved after reordering?',
+        answer:
+          'Yes. Pages are copied directly using pdf-lib copyPages instead of being converted to images, so selectable text and original page contents remain intact.',
+      },
+    ],
+    relatedSlugs: ['delete-pdf-pages', 'split-pdf', 'merge-pdf', 'rotate-pdf'],
+  },
 };
