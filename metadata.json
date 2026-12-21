@@ -1,5 +1,5 @@
 {
-  "name": "ToolVerse",
+  "name": "Nirmaan Tools",
   "description": "Free Online Tools for Everyday Work — Fast, private PDF, image, unit converter, spreadsheet, calculator, and text utilities.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

@@ -281,6 +281,7 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'discl
         title: `${content.title} | ${settings.siteName}`,
         description: content.description,
         canonicalPath: content.path,
+        schemaType: 'WebPage',
       },
       settings.canonicalBaseUrl
     );

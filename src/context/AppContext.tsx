@@ -67,7 +67,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   tagline: 'Free Online Tools for Everyday Work',
   defaultMetaTitle: 'Nirmaan Tools – 100 Free Online Tools for Everyday Work',
   defaultMetaDescription:
-    '100 free, privacy-first online tools for PDF, images, QR codes, calculators, unit converters, text, developer/SEO, spreadsheets, and ZIP files. No sign-up required.',
+    'Use 100 free online tools for PDFs, images, QR codes, calculators, unit converters, text, developer/SEO, spreadsheets, and ZIP utilities. No sign-up required.',
   canonicalBaseUrl: '',
   contactEmail: 'support@nirmaantools.app',
   adsenseClientId: import.meta.env.VITE_ADSENSE_CLIENT_ID || '',

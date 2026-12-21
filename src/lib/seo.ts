@@ -4,7 +4,7 @@ export interface SeoMetaPayload {
   canonicalPath: string;
   robots?: string;
   ogImage?: string;
-  schemaType?: 'WebApplication' | 'CollectionPage' | 'Article' | 'AboutPage' | 'ContactPage';
+  schemaType?: 'WebApplication' | 'CollectionPage' | 'Article' | 'AboutPage' | 'ContactPage' | 'WebPage' | 'none';
   breadcrumbs?: { name: string; path: string }[];
   faqs?: { question: string; answer: string }[];
   article?: {
@@ -57,7 +57,9 @@ export function applySeoMeta(meta: SeoMetaPayload, baseOrigin?: string) {
 
   const graphs: Record<string, unknown>[] = [];
 
-  if (meta.schemaType === 'Article' && meta.article) {
+  if (meta.schemaType === 'none') {
+    // Intentionally omit main entity JSON-LD (e.g., admin and 404 views)
+  } else if (meta.schemaType === 'Article' && meta.article) {
     graphs.push({
       '@context': 'https://schema.org',
       '@type': 'Article',
@@ -69,13 +71,14 @@ export function applySeoMeta(meta: SeoMetaPayload, baseOrigin?: string) {
       ...(meta.article.image ? { image: meta.article.image.startsWith('http') ? meta.article.image : `${origin}${meta.article.image}` } : {}),
     });
   } else {
+    const resolvedType = meta.schemaType || 'WebPage';
     graphs.push({
       '@context': 'https://schema.org',
-      '@type': meta.schemaType || 'WebApplication',
+      '@type': resolvedType,
       name: meta.title.split('–')[0].split('|')[0].trim(),
       url: fullUrl,
       description: meta.description,
-      ...(meta.schemaType === 'WebApplication' || !meta.schemaType
+      ...(resolvedType === 'WebApplication'
         ? {
             applicationCategory: 'UtilitiesApplication',
             operatingSystem: 'All',

@@ -63,6 +63,7 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
           description: 'The requested utility could not be found. Browse all 100 free online tools on Nirmaan Tools.',
           canonicalPath: `/tool/${slug}`,
           robots: 'noindex, follow',
+          schemaType: 'none',
         },
         settings.canonicalBaseUrl
       );

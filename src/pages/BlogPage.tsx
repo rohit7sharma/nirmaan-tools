@@ -68,6 +68,7 @@ export const BlogPage: React.FC<{ postSlug?: string }> = ({ postSlug }) => {
           description: 'The requested article could not be found on the Nirmaan Tools Blog.',
           canonicalPath: `/blog/${postSlug}`,
           robots: 'noindex, follow',
+          schemaType: 'none',
         },
         settings.canonicalBaseUrl
       );

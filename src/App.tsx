@@ -58,6 +58,7 @@ const RouterView: React.FC = () => {
           description: 'The page you requested could not be found on Nirmaan Tools.',
           canonicalPath: cleanPath,
           robots: 'noindex, follow',
+          schemaType: 'none',
         },
         settings.canonicalBaseUrl
       );

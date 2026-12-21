@@ -161,6 +161,7 @@ export const AdminPage: React.FC = () => {
       description: 'Manage Nirmaan Tools catalog, categories, SEO metadata, blog articles, ad placements, analytics, and settings.',
       canonicalPath: '/admin',
       robots: 'noindex, nofollow',
+      schemaType: 'none',
     });
   }, []);
 
