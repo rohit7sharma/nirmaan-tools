@@ -1,3 +1,5 @@
+import { TOOL_CONTENT, type ToolExample, type ToolFormats } from './toolContent';
+
 export type CategorySlug =
   | 'pdf-tools'
   | 'image-tools'
@@ -29,6 +31,13 @@ export interface ToolDefinition {
   steps: string[];
   faqs: ToolFaq[];
   acceptedFormats?: string;
+  intro?: string;
+  whatItDoes?: string;
+  example?: ToolExample;
+  formats?: ToolFormats;
+  limitations?: string[];
+  relatedSlugs?: string[];
+  relatedBlogSlugs?: string[];
 }
 
 export interface CategoryDefinition {
@@ -280,6 +289,8 @@ export const TOOLS: ToolDefinition[] = RAW_TOOLS.map((r) => {
     'Copy the result or click Download to save the finished file directly to your device.',
   ];
 
+  const editorial = TOOL_CONTENT[r.slug];
+
   return {
     slug: r.slug,
     name: r.name,
@@ -294,8 +305,19 @@ export const TOOLS: ToolDefinition[] = RAW_TOOLS.map((r) => {
     acceptedFormats: r.accept,
     seoTitle: `${r.name} Online Free | Nirmaan Tools`,
     seoDescription: `${r.short} Fast, private, browser-based utility with zero registration on Nirmaan Tools.`,
-    steps: r.steps || defaultSteps,
-    faqs: r.faq ? [r.faq, ...defaultFaqs.slice(0, 2)] : defaultFaqs,
+    steps: editorial?.steps || r.steps || defaultSteps,
+    faqs: editorial?.faqs || (r.faq ? [r.faq, ...defaultFaqs.slice(0, 2)] : defaultFaqs),
+    ...(editorial
+      ? {
+          intro: editorial.intro,
+          whatItDoes: editorial.whatItDoes,
+          example: editorial.example,
+          formats: editorial.formats,
+          limitations: editorial.limitations,
+          relatedSlugs: editorial.relatedSlugs,
+          relatedBlogSlugs: editorial.relatedBlogSlugs,
+        }
+      : {}),
   };
 });
 
@@ -312,7 +334,19 @@ export function getToolsByCategory(slug: string): ToolDefinition[] {
 }
 
 export function getRelatedTools(tool: ToolDefinition, count = 4): ToolDefinition[] {
-  const sameCategory = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug);
-  const others = TOOLS.filter((t) => t.category !== tool.category && t.popular);
-  return [...sameCategory, ...others].slice(0, count);
+  const explicit: ToolDefinition[] = [];
+  const seen = new Set<string>([tool.slug]);
+  if (tool.relatedSlugs && tool.relatedSlugs.length > 0) {
+    for (const slug of tool.relatedSlugs) {
+      if (seen.has(slug)) continue;
+      const found = getToolBySlug(slug);
+      if (found) {
+        explicit.push(found);
+        seen.add(slug);
+      }
+    }
+  }
+  const sameCategory = TOOLS.filter((t) => t.category === tool.category && !seen.has(t.slug));
+  const others = TOOLS.filter((t) => t.category !== tool.category && t.popular && !seen.has(t.slug));
+  return [...explicit, ...sameCategory, ...others].slice(0, count);
 }

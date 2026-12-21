@@ -1,5 +1,5 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { ChevronRight, ChevronDown, ShieldCheck, Loader2 } from 'lucide-react';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { ChevronRight, ChevronDown, ShieldCheck, Loader2, BookOpen } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getRelatedTools } from '../data/catalog';
 import { applySeoMeta } from '../lib/seo';
@@ -49,8 +49,7 @@ const EngineLoader = () => (
 );
 
 export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
-  const { tools, categories, navigate, trackToolRun, settings } = useApp();
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const { tools, categories, blogPosts, navigate, trackToolRun, settings } = useApp();
 
   const tool = tools.find((t) => t.slug === slug);
   const category = tool ? categories.find((c) => c.slug === tool.category) : undefined;
@@ -84,7 +83,6 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
       },
       settings.canonicalBaseUrl
     );
-    setOpenFaq(0);
   }, [tool, slug, category, settings.canonicalBaseUrl, settings.siteName]);
 
   if (!tool) {
@@ -100,6 +98,9 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
   }
 
   const related = getRelatedTools(tool, 4);
+  const relatedGuides = (tool.relatedBlogSlugs || [])
+    .map((bs) => blogPosts.find((p) => p.slug === bs && p.published))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p));
   const handleRun = () => trackToolRun(tool.slug);
 
   const renderEngine = () => {
@@ -178,12 +179,36 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
             <AdsterraBanner300x250 placement="tool-below-result" className="my-2" />
           )}
 
+          {/* Unique Tool Overview (only rendered when verified editorial content exists) */}
+          {(tool.intro || tool.whatItDoes) && (
+            <section className="space-y-4">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+                About {tool.name}
+              </h2>
+              {tool.intro && (
+                <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
+                  {tool.intro}
+                </p>
+              )}
+              {tool.whatItDoes && (
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 p-4 space-y-1.5">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+                    What this tool does
+                  </h3>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {tool.whatItDoes}
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* How to use */}
           <section className="space-y-4">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               How to use {tool.name}
             </h2>
-            <ol className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <ol className={`grid grid-cols-1 ${tool.steps.length === 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4`}>
               {tool.steps.map((step, i) => (
                 <li key={i} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4">
                   <div className="text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1.5 tabular-nums">
@@ -195,39 +220,124 @@ export const ToolPage: React.FC<{ slug: string }> = ({ slug }) => {
             </ol>
           </section>
 
+          {/* Formats, Practical Example & Verified Limitations */}
+          {(tool.formats || tool.example || (tool.limitations && tool.limitations.length > 0)) && (
+            <section className="space-y-4">
+              {tool.formats && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      Input format
+                    </div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white mt-0.5 break-words">
+                      {tool.formats.input}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      Output format
+                    </div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white mt-0.5 break-words">
+                      {tool.formats.output}
+                    </p>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      Upload limit
+                    </div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-white mt-0.5 break-words">
+                      {tool.formats.maxSize}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {(tool.example || (tool.limitations && tool.limitations.length > 0)) && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {tool.example && (
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-2">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                        Example: {tool.example.title}
+                      </h3>
+                      <div className="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 leading-relaxed">
+                        <p>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">Input: </span>
+                          {tool.example.input}
+                        </p>
+                        <p>
+                          <span className="font-semibold text-slate-800 dark:text-slate-200">Output: </span>
+                          {tool.example.output}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                  {tool.limitations && tool.limitations.length > 0 && (
+                    <div className="rounded-xl border border-amber-200/80 dark:border-amber-900/70 bg-amber-50/50 dark:bg-amber-950/20 p-4 space-y-2">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                        Important limitations
+                      </h3>
+                      <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed list-disc pl-4">
+                        {tool.limitations.map((item, idx) => (
+                          <li key={idx}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Related guide link (only when matching published blog article exists) */}
+          {relatedGuides.length > 0 && (
+            <section className="space-y-3">
+              {relatedGuides.map((guide) => (
+                <a
+                  key={guide.slug}
+                  href={`/blog/${guide.slug}`}
+                  onClick={(e) => { e.preventDefault(); navigate(`/blog/${guide.slug}`); }}
+                  className="flex items-start gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-4 hover:border-blue-500 dark:hover:border-blue-500 transition-colors"
+                >
+                  <BookOpen className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">
+                      Related guide · {guide.readTime}
+                    </div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white mt-0.5">
+                      {guide.title}
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">
+                      {guide.excerpt}
+                    </p>
+                  </div>
+                </a>
+              ))}
+            </section>
+          )}
+
           {/* Ad units placed cleanly below instructional content, well clear of tool controls & download button */}
           {ADSTERRA_CONFIG.placements.toolNativeBelowContent && (
             <AdsterraNativeBanner placement="tool-below-content" className="my-4" />
           )}
           <AdSlot slotKey="in-content" className="my-4" />
 
-          {/* FAQs */}
+          {/* FAQs (native details/summary keeps every answer present in initial DOM to match FAQPage JSON-LD) */}
           <section className="space-y-4">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
               Frequently asked questions
             </h2>
             <div className="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              {tool.faqs.map((faq, idx) => {
-                const isOpen = openFaq === idx;
-                return (
-                  <div key={idx}>
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaq(isOpen ? null : idx)}
-                      aria-expanded={isOpen}
-                      className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors"
-                    >
-                      <span className="text-sm font-semibold text-slate-900 dark:text-white">{faq.question}</span>
-                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                    </button>
-                    {isOpen && (
-                      <div className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                        {faq.answer}
-                      </div>
-                    )}
+              {tool.faqs.map((faq, idx) => (
+                <details key={`${tool.slug}-${idx}`} open={idx === 0} className="group">
+                  <summary className="w-full flex items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer list-none hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors [&::-webkit-details-marker]:hidden">
+                    <span className="text-sm font-semibold text-slate-900 dark:text-white">{faq.question}</span>
+                    <ChevronDown className="w-4 h-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
+                  </summary>
+                  <div className="px-5 pb-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {faq.answer}
                   </div>
-                );
-              })}
+                </details>
+              ))}
             </div>
           </section>
         </div>
