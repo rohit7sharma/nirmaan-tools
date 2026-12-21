@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ADSTERRA_CONFIG } from '../../config/adsterra';
 import { useApp } from '../../context/AppContext';
 import { buildBannerSrcDoc, enqueueBannerTask, type AdLoadStatus } from '../../lib/adsterra';
+import { hasAdvertisingConsent, useAdvertisingConsent } from '../../lib/consent';
 
 export interface AdsterraBanner300x250Props {
   placement?: string;
@@ -11,21 +12,26 @@ export interface AdsterraBanner300x250Props {
 /**
  * Adsterra Unit 1 — Banner 300x250 (Zone ID 32989747).
  * Runs inside an isolated sandboxed iframe scheduled through a sequential FIFO queue
- * so `atOptions` never conflicts with the 320x50 mobile banner.
+ * so `atOptions` never conflicts with the 320x50 mobile banner. Only loads when
+ * explicit advertising consent ("all") has been granted.
  */
 export const AdsterraBanner300x250: React.FC<AdsterraBanner300x250Props> = ({
   placement = 'default',
   className = '',
 }) => {
   const { settings } = useApp();
+  const hasAdConsent = useAdvertisingConsent();
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<AdLoadStatus>('idle');
 
   const config = ADSTERRA_CONFIG.banner300x250;
-  const shouldRender = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled;
+  const shouldRender = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled && hasAdConsent;
 
   useEffect(() => {
-    if (!shouldRender) return;
+    if (!shouldRender) {
+      setStatus('idle');
+      return;
+    }
     const host = hostRef.current;
     if (!host) return;
 
@@ -34,11 +40,11 @@ export const AdsterraBanner300x250: React.FC<AdsterraBanner300x250Props> = ({
     let timerId: number | null = null;
 
     const scheduleTimer = window.setTimeout(() => {
-      if (cancelled) return;
+      if (cancelled || !hasAdvertisingConsent()) return;
       enqueueBannerTask(
         () =>
           new Promise<void>((resolve) => {
-            if (cancelled || !host.isConnected) {
+            if (cancelled || !host.isConnected || !hasAdvertisingConsent()) {
               resolve();
               return;
             }

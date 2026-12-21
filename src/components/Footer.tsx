@@ -1,5 +1,6 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
+import { openCookiePreferences } from '../lib/consent';
 
 export const Footer: React.FC = () => {
   const { navigate, categories, settings } = useApp();
@@ -104,6 +105,15 @@ export const Footer: React.FC = () => {
                 </a>
               </li>
               <li>
+                <button
+                  type="button"
+                  onClick={openCookiePreferences}
+                  className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
+                >
+                  Cookie Settings
+                </button>
+              </li>
+              <li>
                 <a href="/sitemap.xml" className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
                   XML Sitemap
                 </a>
@@ -117,11 +127,11 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+        <div className="mt-10 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-400">
           <p>© {new Date().getFullYear()} {settings.siteName}. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <span>Files processed locally stay on your device.</span>
-            <a href="/admin" rel="nofollow" onClick={go('/admin')} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+            <a href="/admin" rel="nofollow" onClick={go('/admin')} className="text-slate-600 dark:text-slate-300 font-medium hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
               Admin
             </a>
           </div>

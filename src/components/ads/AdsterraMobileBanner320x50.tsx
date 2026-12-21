@@ -8,6 +8,8 @@ import {
   type AdLoadStatus,
 } from '../../lib/adsterra';
 
+import { hasAdvertisingConsent, useAdvertisingConsent } from '../../lib/consent';
+
 export interface AdsterraMobileBanner320x50Props {
   placement?: string;
   className?: string;
@@ -15,23 +17,28 @@ export interface AdsterraMobileBanner320x50Props {
 
 /**
  * Adsterra Unit 4 — Mobile Banner 320x50.
- * Only mounts and loads on mobile viewports (`<= 767px`), avoiding unnecessary
- * script execution on desktop and never overlaying navigation or tool controls.
+ * Only mounts and loads on mobile viewports (`<= 767px`) and only after explicit
+ * advertising consent ("all") has been granted.
  */
 export const AdsterraMobileBanner320x50: React.FC<AdsterraMobileBanner320x50Props> = ({
   placement = 'default',
   className = '',
 }) => {
   const { settings } = useApp();
+  const hasAdConsent = useAdvertisingConsent();
   const isMobile = useIsMobileViewport(ADSTERRA_CONFIG.mobileMaxWidthPx);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<AdLoadStatus>('idle');
 
   const config = ADSTERRA_CONFIG.mobileBanner320x50;
-  const shouldRender = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled && isMobile;
+  const shouldRender =
+    ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled && isMobile && hasAdConsent;
 
   useEffect(() => {
-    if (!shouldRender) return;
+    if (!shouldRender) {
+      setStatus('idle');
+      return;
+    }
     const host = hostRef.current;
     if (!host) return;
 
@@ -40,11 +47,11 @@ export const AdsterraMobileBanner320x50: React.FC<AdsterraMobileBanner320x50Prop
     let timerId: number | null = null;
 
     const scheduleTimer = window.setTimeout(() => {
-      if (cancelled) return;
+      if (cancelled || !hasAdvertisingConsent()) return;
       enqueueBannerTask(
         () =>
           new Promise<void>((resolve) => {
-            if (cancelled || !host.isConnected) {
+            if (cancelled || !host.isConnected || !hasAdvertisingConsent()) {
               resolve();
               return;
             }

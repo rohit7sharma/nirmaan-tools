@@ -946,7 +946,7 @@ export const ImageToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = 
                 backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
               }}
             >
-              <img src={previewUrl} alt="Processed result preview" className="max-h-[320px] w-auto block" />
+              <img src={previewUrl} alt="Processed result preview" className="max-h-[320px] max-w-full w-auto h-auto block" />
             </div>
           )}
         </div>

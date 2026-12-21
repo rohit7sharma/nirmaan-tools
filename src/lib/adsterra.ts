@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ADSTERRA_CONFIG, type AdsterraBannerConfig } from '../config/adsterra';
+import {
+  COOKIE_CONSENT_KEY,
+  COOKIE_CONSENT_UPDATED_EVENT,
+  hasAdvertisingConsent,
+} from './consent';
 
 export type AdLoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
@@ -76,7 +81,14 @@ export function getOrCreateDocumentScript(options: {
   mountTarget?: 'head' | 'body';
   onLoad?: () => void;
   onError?: () => void;
-}): { script: HTMLScriptElement; alreadyExists: boolean } {
+}): { script: HTMLScriptElement | null; alreadyExists: boolean; blockedByConsent?: boolean } {
+  ensureConsentRevocationListener();
+
+  // Defense-in-depth: never inject non-essential advertising scripts without explicit "all" consent.
+  if (!hasAdvertisingConsent()) {
+    return { script: null, alreadyExists: false, blockedByConsent: true };
+  }
+
   const existing =
     loadedDocumentScripts.get(options.unitId) ||
     (document.querySelector(`script[data-adsterra-unit="${options.unitId}"]`) as HTMLScriptElement | null) ||
@@ -169,6 +181,7 @@ let socialBarPreExistingNodes: WeakSet<Node> = new WeakSet();
 let socialBarTrackedNodes: Set<Element> = new Set();
 let socialBarObserver: MutationObserver | null = null;
 let socialBarTrackingActive = false;
+let consentListenerAttached = false;
 
 export function isSocialBarDismissed(): boolean {
   if (socialBarSuppressedInSession) return true;
@@ -266,7 +279,7 @@ function ensureSocialBarObserver(): void {
         if (isProtectedAppNode(added)) return;
         if (socialBarPreExistingNodes.has(added)) return;
 
-        if (socialBarSuppressedInSession) {
+        if (socialBarSuppressedInSession || !hasAdvertisingConsent()) {
           if (looksLikeSocialBarOverlay(added)) {
             removeSocialBarElement(added);
           }
@@ -328,6 +341,72 @@ export function removeInjectedSocialBarNodes(): number {
   loadedDocumentScripts.delete(socialUnitId);
 
   return removed;
+}
+
+/**
+ * Removes injected Adsterra scripts, Native Banner containers, banner iframes,
+ * and Social Bar overlays when advertising consent is revoked ("Essential Only").
+ * Intentionally does NOT alter `SOCIAL_BAR_DISMISSED_KEY` so explicit user close
+ * preferences remain preserved if advertising consent is later re-enabled.
+ * Never touches protected app UI (`#root`, `[data-nirmaan-ui="true"]`) or Firebase scripts.
+ */
+export function revokeAdvertisingConsentCleanup(): number {
+  if (typeof document === 'undefined' || !document.body) return 0;
+  let removed = 0;
+
+  ensureSocialBarObserver();
+  removed += removeInjectedSocialBarNodes();
+
+  // Remove Native Banner script tag and reset its persistent host container.
+  document.querySelectorAll('script[data-adsterra-unit^="native-"], script[src*="bauval.org/21/"]').forEach((el) => {
+    removeSocialBarElement(el);
+    removed++;
+  });
+  const nativeUnitId = `native-${ADSTERRA_CONFIG.nativeBanner.key}`;
+  loadedDocumentScripts.delete(nativeUnitId);
+  if (persistentNativeHost) {
+    persistentNativeHost.replaceChildren();
+    if (persistentNativeHost.parentNode) {
+      persistentNativeHost.parentNode.removeChild(persistentNativeHost);
+    }
+    persistentNativeHost = null;
+  }
+  activeNativeOwnerToken = null;
+
+  // Remove any active Adsterra banner iframes inside dedicated ad slots.
+  document.querySelectorAll('[data-adsterra-slot] iframe[data-adsterra-key]').forEach((el) => {
+    removeSocialBarElement(el);
+    removed++;
+  });
+
+  return removed;
+}
+
+function handleConsentStateChange(): void {
+  if (!hasAdvertisingConsent()) {
+    revokeAdvertisingConsentCleanup();
+    return;
+  }
+
+  // If advertising consent was re-granted and the user did NOT explicitly dismiss
+  // the Social Bar, release the observer so future consented Social Bar loads work.
+  if (!socialBarSuppressedInSession && !isSocialBarDismissed() && socialBarObserver) {
+    socialBarObserver.disconnect();
+    socialBarObserver = null;
+    socialBarTrackingActive = false;
+  }
+}
+
+export function ensureConsentRevocationListener(): void {
+  if (consentListenerAttached || typeof window === 'undefined') return;
+  consentListenerAttached = true;
+
+  window.addEventListener(COOKIE_CONSENT_UPDATED_EVENT, handleConsentStateChange);
+  window.addEventListener('storage', (e: StorageEvent) => {
+    if (e.key === COOKIE_CONSENT_KEY || e.key === null) {
+      handleConsentStateChange();
+    }
+  });
 }
 
 export function dismissSocialBar(): void {

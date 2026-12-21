@@ -11,19 +11,22 @@ import {
   prepareSocialBarTracking,
 } from '../../lib/adsterra';
 
+import { useAdvertisingConsent, hasAdvertisingConsent } from '../../lib/consent';
+
 /**
  * Adsterra Unit 3 — Social Bar (Zone ID 32989749).
- * Loads at most once across React route navigation, honors persistent dismissal
- * in localStorage, exposes a clearly visible Close (×) button that genuinely
+ * Loads only after explicit advertising consent ("all"), honors persistent
+ * dismissal in localStorage, exposes a clearly visible Close (×) button that
  * removes injected overlays without reloading the page, and prevents recreation.
  */
 export const AdsterraSocialBar: React.FC = () => {
   const { settings } = useApp();
+  const hasAdConsent = useAdvertisingConsent();
   const config = ADSTERRA_CONFIG.socialBar;
   const [dismissed, setDismissed] = useState<boolean>(() => isSocialBarDismissed());
   const [scriptFailed, setScriptFailed] = useState<boolean>(false);
 
-  const isEnabled = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled;
+  const isEnabled = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled && hasAdConsent;
   const shouldLoad = isEnabled && !dismissed;
 
   useEffect(() => {
@@ -54,7 +57,7 @@ export const AdsterraSocialBar: React.FC = () => {
 
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      if (cancelled || isSocialBarDismissed()) return;
+      if (cancelled || isSocialBarDismissed() || !hasAdvertisingConsent()) return;
       try {
         prepareSocialBarTracking();
         getOrCreateDocumentScript({

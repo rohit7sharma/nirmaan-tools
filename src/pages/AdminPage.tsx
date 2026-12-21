@@ -33,6 +33,7 @@ import {
   Trash2,
   Save,
   CheckCircle2,
+  ClipboardCheck,
   Loader2,
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType, BOOTSTRAP_ADMIN_EMAIL } from '../lib/firebase';
@@ -49,7 +50,9 @@ import {
   resetSocialBarDismissed,
 } from '../lib/adsterra';
 
-type AdminTab = 'analytics' | 'tools' | 'categories' | 'blog' | 'ads' | 'messages' | 'settings';
+import { LAUNCH_CHECKLIST_ITEMS } from '../data/launchChecklist';
+
+type AdminTab = 'analytics' | 'tools' | 'categories' | 'blog' | 'ads' | 'messages' | 'launch' | 'settings';
 
 interface DailyRow {
   date: string;
@@ -536,6 +539,7 @@ export const AdminPage: React.FC = () => {
     { id: 'blog', label: 'Blog CMS', icon: FileText },
     { id: 'ads', label: 'Monetization', icon: Megaphone },
     { id: 'messages', label: `Inbox (${messages.filter((m) => m.status === 'new').length})`, icon: Inbox },
+    { id: 'launch', label: 'Launch Checklist', icon: ClipboardCheck },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -593,7 +597,7 @@ export const AdminPage: React.FC = () => {
           })}
         </aside>
 
-        <main className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-6">
           {tab === 'analytics' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1009,7 +1013,59 @@ export const AdminPage: React.FC = () => {
               </button>
             </div>
           )}
-        </main>
+          {tab === 'launch' && (
+            <div className="space-y-6">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-2">
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">19-Point Launch Readiness Checklist</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  Verified local audit status for Nirmaan Tools.
+                  {' '}
+                  <strong className="text-emerald-700 dark:text-emerald-400">
+                    {LAUNCH_CHECKLIST_ITEMS.filter((i) => i.status === 'PASS').length} PASS
+                  </strong>
+                  {' · '}
+                  <strong className="text-amber-700 dark:text-amber-400">
+                    {LAUNCH_CHECKLIST_ITEMS.filter((i) => i.status === 'PARTIAL').length} PARTIAL
+                  </strong>
+                  {' · '}
+                  <strong className="text-red-700 dark:text-red-400">
+                    {LAUNCH_CHECKLIST_ITEMS.filter((i) => i.status === 'FAIL').length} FAIL
+                  </strong>
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden divide-y divide-slate-200 dark:divide-slate-800">
+                {LAUNCH_CHECKLIST_ITEMS.map((item) => (
+                  <div key={item.id} className="p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">#{item.id}</span>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{item.title}</h3>
+                      </div>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{item.evidence}</p>
+                      <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">{item.fileRef}</p>
+                      {item.manualNote && (
+                        <p className="text-xs text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-lg px-2.5 py-1.5 mt-1.5">
+                          Manual follow-up: {item.manualNote}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`shrink-0 self-start px-2.5 py-1 rounded-md text-[11px] font-bold ${
+                        item.status === 'PASS'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : item.status === 'PARTIAL'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
+                      }`}
+                    >
+                      {item.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

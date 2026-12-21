@@ -51,12 +51,19 @@ export const AboutPage: React.FC = () => {
   );
 };
 
+const CONTACT_COOLDOWN_KEY = 'nirmaan-contact-cooldown';
+const CONTACT_COOLDOWN_MS = 60_000;
+const MIN_FILL_TIME_MS = 2_000;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 export const ContactPage: React.FC = () => {
   const { settings } = useApp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
+  const [loadedAt] = useState<number>(() => Date.now());
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,20 +83,72 @@ export const ContactPage: React.FC = () => {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!name.trim() || !email.trim() || !subject.trim() || message.trim().length < 10) {
-      setError('Please complete all fields (message must be at least 10 characters).');
+
+    // Silent honeypot drop for automated bots
+    if (honeypot.trim().length > 0) {
+      setSent(true);
       return;
     }
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim();
+    const cleanSubject = subject.trim();
+    const cleanMessage = message.trim();
+
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      setError('Please enter your name (2–100 characters).');
+      return;
+    }
+    if (!EMAIL_REGEX.test(cleanEmail) || cleanEmail.length > 200) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (cleanSubject.length < 3 || cleanSubject.length > 160) {
+      setError('Please enter a subject (3–160 characters).');
+      return;
+    }
+    if (cleanMessage.length < 10 || cleanMessage.length > 4000) {
+      setError('Please enter a message between 10 and 4,000 characters.');
+      return;
+    }
+
+    const linkMatches = cleanMessage.match(/https?:\/\/\S+/gi) || [];
+    if (linkMatches.length > 5) {
+      setError('Messages cannot contain more than 5 URLs.');
+      return;
+    }
+
+    if (Date.now() - loadedAt < MIN_FILL_TIME_MS) {
+      setError('Please take a moment to review your message before submitting.');
+      return;
+    }
+
+    try {
+      const lastSent = Number(localStorage.getItem(CONTACT_COOLDOWN_KEY) || '0');
+      const remaining = Math.ceil((CONTACT_COOLDOWN_MS - (Date.now() - lastSent)) / 1000);
+      if (lastSent > 0 && remaining > 0) {
+        setError(`Please wait ${remaining}s before sending another message.`);
+        return;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+
     setSending(true);
     try {
       await addDoc(collection(db, 'contactMessages'), {
-        name: name.trim().slice(0, 100),
-        email: email.trim().slice(0, 200),
-        subject: subject.trim().slice(0, 160),
-        message: message.trim().slice(0, 4000),
+        name: cleanName.slice(0, 100),
+        email: cleanEmail.slice(0, 200),
+        subject: cleanSubject.slice(0, 160),
+        message: cleanMessage.slice(0, 4000),
         status: 'new',
         createdAt: serverTimestamp(),
       });
+      try {
+        localStorage.setItem(CONTACT_COOLDOWN_KEY, String(Date.now()));
+      } catch {
+        // Ignore storage errors
+      }
       setSent(true);
       setName(''); setEmail(''); setSubject(''); setMessage('');
     } catch {
@@ -119,11 +178,25 @@ export const ContactPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <form onSubmit={submit} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+        <form onSubmit={submit} noValidate className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-4">
+          {/* Honeypot anti-spam field hidden from humans and assistive tech */}
+          <div aria-hidden="true" className="hidden">
+            <label>
+              Website
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </label>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Name</span>
-              <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              <input required minLength={2} maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
             </label>
             <label className="block space-y-1 text-sm">
               <span className="font-medium">Email</span>
@@ -132,13 +205,20 @@ export const ContactPage: React.FC = () => {
           </div>
           <label className="block space-y-1 text-sm">
             <span className="font-medium">Subject</span>
-            <input required maxLength={160} value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <input required minLength={3} maxLength={160} value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
           </label>
           <label className="block space-y-1 text-sm">
-            <span className="font-medium">Message</span>
-            <textarea required rows={5} maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Message</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">{message.length}/4000</span>
+            </div>
+            <textarea required minLength={10} rows={5} maxLength={4000} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
           </label>
-          {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+          {error && (
+            <div role="alert" className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3.5 py-2 text-xs text-red-700 dark:text-red-300">
+              {error}
+            </div>
+          )}
           <button type="submit" disabled={sending} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-sm font-medium">
             {sending && <Loader2 className="w-4 h-4 animate-spin" />}
             Send Message
@@ -166,11 +246,12 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'discl
     cookie: {
       title: 'Cookie Policy',
       path: '/cookie-policy',
-      description: 'Learn how Nirmaan Tools uses essential browser local storage, optional Google AdSense or Adsterra advertising cookies, and how to manage cookies anytime.',
+      description: 'Learn how Nirmaan Tools uses essential browser local storage, consent-gated Adsterra display advertising scripts, and how to manage your preferences anytime.',
       sections: [
-        { h: 'Essential Local Storage', p: 'Nirmaan Tools stores your light/dark theme preference (nirmaan-theme) and anonymous daily session flags inside your browser local storage so core interface preferences persist between visits.' },
-        { h: 'Advertising Cookies', p: 'When display advertisements such as Google AdSense or Adsterra are enabled, ad partners may place cookies to measure ad performance, limit repetition, or personalize ads where permitted by your consent settings. Visitors can opt out of personalized advertising through Google Ad Settings (https://adssettings.google.com/) or standard browser privacy controls.' },
-        { h: 'Managing Cookies', p: 'You can inspect, block, or clear cookies and local storage at any time inside your browser settings. All 100 tools remain completely functional even with cookies or ad scripts blocked.' },
+        { h: 'Essential Local Storage', p: 'Nirmaan Tools stores essential browser preferences locally so core features work properly: light/dark theme (nirmaan-theme), cookie consent choice (nirmaan-cookie-consent), Social Bar dismissal state (nirmaan-social-bar-dismissed), contact form cooldown (nirmaan-contact-cooldown), and anonymous daily session flags. Essential storage is used regardless of your advertising choice.' },
+        { h: 'Consent-Gated Advertising Scripts', p: 'Display advertising scripts (Adsterra Native Banner, 300x250 Banner, 320x50 Mobile Banner, and Social Bar) do not load for first-time visitors or when Essential Only is selected. Choosing Accept All permits these configured advertising scripts to load and potentially set partner cookies or measure ad performance. Google AdSense scripts are not currently active unless separately configured.' },
+        { h: 'Changing or Withdrawing Consent', p: 'You can switch between Essential Only and Accept All at any time using Cookie Settings in the footer. Switching from Accept All to Essential Only immediately stops future ad loading and removes active Adsterra scripts, containers, iframes, and overlays from the current page where browser permissions allow. Reloading the page guarantees full cleanup of any third-party script already executed in memory.' },
+        { h: 'Browser Controls', p: 'You can also inspect, block, or clear cookies and local storage at any time inside your browser settings or opt out of personalized Google advertising at https://adssettings.google.com/. All 100 tools remain completely functional even with advertising cookies and scripts blocked.' },
       ],
     },
     terms: {
@@ -218,7 +299,7 @@ export const LegalPage: React.FC<{ kind: 'privacy' | 'cookie' | 'terms' | 'discl
       <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
         {content.title}
       </h1>
-      <p className="text-xs text-slate-500 dark:text-slate-400">Last updated: December 2026</p>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Last updated: December 21, 2026</p>
       <div className="space-y-6 pt-2">
         {content.sections.map((s) => (
           <section key={s.h} className="space-y-2">

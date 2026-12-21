@@ -8,6 +8,8 @@ import {
   type AdLoadStatus,
 } from '../../lib/adsterra';
 
+import { useAdvertisingConsent, hasAdvertisingConsent } from '../../lib/consent';
+
 export interface AdsterraNativeBannerProps {
   placement?: string;
   className?: string;
@@ -15,14 +17,15 @@ export interface AdsterraNativeBannerProps {
 
 /**
  * Adsterra Unit 2 — Native Banner (Zone ID 32989748).
- * Ensures the container ID appears at most once in the DOM and loads the
- * external async script only once across the entire SPA session.
+ * Ensures the container ID appears at most once in the DOM, loads only after
+ * explicit advertising consent ("all"), and runs at most once per consented session.
  */
 export const AdsterraNativeBanner: React.FC<AdsterraNativeBannerProps> = ({
   placement = 'default',
   className = '',
 }) => {
   const { settings } = useApp();
+  const hasAdConsent = useAdvertisingConsent();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const ownerTokenRef = useRef<symbol | null>(null);
   if (!ownerTokenRef.current) {
@@ -32,10 +35,13 @@ export const AdsterraNativeBanner: React.FC<AdsterraNativeBannerProps> = ({
   const [hasOwnership, setHasOwnership] = useState<boolean>(true);
 
   const config = ADSTERRA_CONFIG.nativeBanner;
-  const shouldRender = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled;
+  const shouldRender = ADSTERRA_CONFIG.enabled && config.enabled && settings.adsEnabled && hasAdConsent;
 
   useEffect(() => {
-    if (!shouldRender) return;
+    if (!shouldRender) {
+      setStatus('idle');
+      return;
+    }
     const wrapper = wrapperRef.current;
     const token = ownerTokenRef.current;
     if (!wrapper || !token) return;
@@ -54,10 +60,10 @@ export const AdsterraNativeBanner: React.FC<AdsterraNativeBannerProps> = ({
     }
 
     const scheduleTimer = window.setTimeout(() => {
-      if (cancelled) return;
+      if (cancelled || !hasAdvertisingConsent()) return;
       setStatus('loading');
       try {
-        getOrCreateDocumentScript({
+        const result = getOrCreateDocumentScript({
           unitId: `native-${config.key}`,
           src: config.scriptSrc,
           async: true,
@@ -70,6 +76,9 @@ export const AdsterraNativeBanner: React.FC<AdsterraNativeBannerProps> = ({
             if (!cancelled) setStatus('error');
           },
         });
+        if (result.blockedByConsent && !cancelled) {
+          setStatus('idle');
+        }
       } catch {
         if (!cancelled) setStatus('error');
       }
