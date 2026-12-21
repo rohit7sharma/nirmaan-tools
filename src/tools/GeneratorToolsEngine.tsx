@@ -106,6 +106,7 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
   const [pwNum, setPwNum] = useState(true);
   const [pwSym, setPwSym] = useState(true);
   const [pwValue, setPwValue] = useState('');
+  const [pwNotice, setPwNotice] = useState<string | null>(null);
   const [ppWords, setPpWords] = useState(4);
   const [ppSep, setPpSep] = useState('-');
   const [ppNum, setPpNum] = useState(true);
@@ -122,6 +123,7 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
   const [rnCount, setRnCount] = useState(5);
   const [rnUnique, setRnUnique] = useState(true);
   const [rnResults, setRnResults] = useState<number[]>([]);
+  const [rnNotice, setRnNotice] = useState<string | null>(null);
 
   // Lorem
   const [loremMode, setLoremMode] = useState<'paragraphs' | 'sentences' | 'words'>('paragraphs');
@@ -226,8 +228,13 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
   useEffect(() => {
     if (slug !== 'barcode-generator' || !barcodeRef.current) return;
     setBcError(null);
+    if (!bcValue.trim()) {
+      barcodeRef.current.replaceChildren();
+      setBcError('Please enter a value to generate a barcode.');
+      return;
+    }
     try {
-      JsBarcode(barcodeRef.current, bcValue || ' ', {
+      JsBarcode(barcodeRef.current, bcValue, {
         format: bcFormat,
         lineColor: '#0f172a',
         background: '#ffffff',
@@ -237,9 +244,24 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
         margin: 12,
       });
     } catch {
+      barcodeRef.current.replaceChildren();
       setBcError(`Value "${bcValue}" is not valid for ${bcFormat} format (e.g. EAN-13 requires 12 or 13 digits).`);
     }
   }, [slug, bcValue, bcFormat]);
+
+  const togglePwOption = (
+    current: boolean,
+    checked: boolean,
+    setter: React.Dispatch<React.SetStateAction<boolean>>
+  ) => {
+    const activeCount = [pwUpper, pwLower, pwNum, pwSym].filter(Boolean).length;
+    if (current && !checked && activeCount <= 1) {
+      setPwNotice('At least one character set must remain selected.');
+      return;
+    }
+    setPwNotice(null);
+    setter(checked);
+  };
 
   const generatePassword = () => {
     let pool = '';
@@ -247,7 +269,11 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
     if (pwLower) pool += 'abcdefghijklmnopqrstuvwxyz';
     if (pwNum) pool += '0123456789';
     if (pwSym) pool += '!@#$%^&*()-_=+[]{}';
-    if (!pool) pool = 'abcdefghijklmnopqrstuvwxyz';
+    if (!pool) {
+      setPwNotice('Select at least one character set before generating a password.');
+      return;
+    }
+    setPwNotice(null);
     let out = '';
     for (let i = 0; i < pwLen; i++) out += pool[secureRandInt(pool.length)];
     setPwValue(out);
@@ -275,8 +301,19 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
   };
 
   const generateRandomNumbers = () => {
-    const lo = Math.min(rnMin, rnMax);
-    const hi = Math.max(rnMin, rnMax);
+    if (!Number.isFinite(rnMin) || !Number.isFinite(rnMax)) {
+      setRnNotice('Enter valid numeric Min and Max bounds.');
+      setRnResults([]);
+      return;
+    }
+    let lo = Math.trunc(rnMin);
+    let hi = Math.trunc(rnMax);
+    if (lo > hi) {
+      setRnNotice(`Min (${lo}) was greater than Max (${hi}), so the bounds were swapped to ${hi}–${lo}.`);
+      [lo, hi] = [hi, lo];
+    } else {
+      setRnNotice(null);
+    }
     const span = hi - lo + 1;
     const count = rnUnique ? Math.min(rnCount, span, 200) : Math.min(rnCount, 200);
     const out: number[] = [];
@@ -418,17 +455,53 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
   }
 
   if (slug === 'barcode-generator') {
+    const canDownload = Boolean(bcValue.trim()) && !bcError;
+    const safeName = (bcValue || 'code').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'code';
     const downloadSvg = () => {
-      if (!barcodeRef.current) return;
+      if (!barcodeRef.current || !canDownload) return;
       const xml = new XMLSerializer().serializeToString(barcodeRef.current);
-      const safeName = (bcValue || 'code').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'code';
       downloadText(xml, `nirmaan-barcode-${safeName}.svg`, 'image/svg+xml');
       onRun?.();
+    };
+    const downloadPng = () => {
+      if (!barcodeRef.current || !canDownload) return;
+      const svgEl = barcodeRef.current;
+      const xml = new XMLSerializer().serializeToString(svgEl);
+      const vb = svgEl.viewBox.baseVal;
+      const w = vb && vb.width ? vb.width : svgEl.getBoundingClientRect().width || 300;
+      const h = vb && vb.height ? vb.height : svgEl.getBoundingClientRect().height || 120;
+      const scale = 2;
+      const svgBlob = new Blob([xml], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            if (blob) {
+              downloadBlob(blob, `nirmaan-barcode-${safeName}.png`);
+              onRun?.();
+            }
+          }, 'image/png');
+        }
+        URL.revokeObjectURL(url);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        setBcError('Unable to export PNG barcode. Please use Download SVG Barcode.');
+      };
+      img.src = url;
     };
     return (
       <div className="space-y-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <label className="space-y-1 text-sm"><span className="font-medium">Value / Digits</span><input value={bcValue} onChange={(e) => setBcValue(e.target.value)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono" /></label>
+          <label className="space-y-1 text-sm"><span className="font-medium">Value / Digits</span><input value={bcValue} onChange={(e) => setBcValue(e.target.value)} placeholder="e.g. 123456789012" className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono" /></label>
           <label className="space-y-1 text-sm">
             <span className="font-medium block">Barcode Format</span>
             <select value={bcFormat} onChange={(e) => setBcFormat(e.target.value as typeof bcFormat)} className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2">
@@ -439,20 +512,26 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
             </select>
           </label>
         </div>
-        {bcError && <div className="text-sm text-red-600 dark:text-red-400">{bcError}</div>}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white p-6 flex justify-center overflow-x-auto">
+        {bcError && <div role="alert" className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-sm text-red-700 dark:text-red-300">{bcError}</div>}
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white p-6 flex justify-center overflow-x-auto min-h-[110px] items-center">
           <svg ref={barcodeRef} />
         </div>
-        <button type="button" onClick={downloadSvg} disabled={Boolean(bcError)} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium">
-          <Download className="w-4 h-4" /> Download SVG Barcode
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={downloadSvg} disabled={!canDownload} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium">
+            <Download className="w-4 h-4" /> Download SVG Barcode
+          </button>
+          <button type="button" onClick={downloadPng} disabled={!canDownload} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium">
+            <Download className="w-4 h-4" /> Download PNG Barcode
+          </button>
+        </div>
       </div>
     );
   }
 
   if (slug === 'password-generator' || slug === 'passphrase-generator') {
+    const pwPoolSize = (pwUpper ? 26 : 0) + (pwLower ? 26 : 0) + (pwNum ? 10 : 0) + (pwSym ? 18 : 0);
     const entropy = slug === 'password-generator'
-      ? Math.round(pwLen * Math.log2((pwUpper ? 26 : 0) + (pwLower ? 26 : 0) + (pwNum ? 10 : 0) + (pwSym ? 18 : 0) || 26))
+      ? (pwPoolSize > 0 ? Math.round(pwLen * Math.log2(pwPoolSize)) : 0)
       : Math.round(ppWords * Math.log2(WORDS.length) + (ppNum ? 10 : 0));
     return (
       <div className="space-y-5">
@@ -477,11 +556,16 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
               <input type="range" min="8" max="64" value={pwLen} onChange={(e) => setPwLen(Number(e.target.value))} className="w-full accent-blue-600" />
             </label>
             <div className="flex flex-wrap gap-4 text-sm">
-              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwUpper} onChange={(e) => setPwUpper(e.target.checked)} /> Uppercase</label>
-              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwLower} onChange={(e) => setPwLower(e.target.checked)} /> Lowercase</label>
-              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwNum} onChange={(e) => setPwNum(e.target.checked)} /> Numbers</label>
-              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwSym} onChange={(e) => setPwSym(e.target.checked)} /> Symbols</label>
+              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwUpper} onChange={(e) => togglePwOption(pwUpper, e.target.checked, setPwUpper)} /> Uppercase</label>
+              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwLower} onChange={(e) => togglePwOption(pwLower, e.target.checked, setPwLower)} /> Lowercase</label>
+              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwNum} onChange={(e) => togglePwOption(pwNum, e.target.checked, setPwNum)} /> Numbers</label>
+              <label className="inline-flex items-center gap-2"><input type="checkbox" checked={pwSym} onChange={(e) => togglePwOption(pwSym, e.target.checked, setPwSym)} /> Symbols</label>
             </div>
+            {pwNotice && (
+              <div role="alert" className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                {pwNotice}
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex flex-wrap gap-4 items-end text-sm">
@@ -525,6 +609,11 @@ export const GeneratorToolsEngine: React.FC<{ slug: string; onRun?: () => void }
           <label className="inline-flex items-center gap-2 pt-6"><input type="checkbox" checked={rnUnique} onChange={(e) => setRnUnique(e.target.checked)} /> Unique only</label>
         </div>
         <button type="button" onClick={generateRandomNumbers} className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium">Pick Random Numbers</button>
+        {rnNotice && (
+          <div role="alert" className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+            {rnNotice}
+          </div>
+        )}
         {rnResults.length > 0 && (
           <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-5 flex flex-wrap gap-2.5">
             {rnResults.map((n, i) => (

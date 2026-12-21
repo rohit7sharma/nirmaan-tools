@@ -625,7 +625,7 @@ export const ImageToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = 
                 ))}
               </div>
               <div className="relative inline-block max-w-full rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900">
-                <img src={origPreviewUrl} alt="Crop source preview" className="max-h-[340px] w-auto block opacity-50" />
+                <img src={origPreviewUrl} alt="Crop source preview" className="max-h-[340px] max-w-full w-auto h-auto block opacity-50" />
                 <div
                   className="absolute border-2 border-blue-500 bg-transparent shadow-[0_0_0_9999px_rgba(0,0,0,0.45)] pointer-events-none"
                   style={{ left: `${cropX}%`, top: `${cropY}%`, width: `${cropW}%`, height: `${cropH}%` }}
@@ -699,7 +699,7 @@ export const ImageToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = 
               <canvas
                 ref={sampleCanvasRef}
                 onClick={handleSampleClick}
-                className="max-h-[280px] w-auto rounded-lg border border-slate-300 dark:border-slate-700 cursor-crosshair bg-white"
+                className="max-h-[280px] max-w-full w-auto h-auto block rounded-lg border border-slate-300 dark:border-slate-700 cursor-crosshair bg-white"
               />
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <label className="space-y-1 text-sm">
@@ -774,7 +774,7 @@ export const ImageToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = 
                 <img
                   src={origPreviewUrl}
                   alt="Transform preview"
-                  className="max-h-[260px] w-auto transition-transform"
+                  className="max-h-[260px] max-w-full w-auto h-auto transition-transform"
                   style={{ transform: `rotate(${rotDeg}deg) scaleX(${flipH ? -1 : 1}) scaleY(${flipV ? -1 : 1})` }}
                 />
               </div>
@@ -787,7 +787,7 @@ export const ImageToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = 
                 <img
                   src={origPreviewUrl}
                   alt="Filter preview"
-                  className="max-h-[280px] w-auto rounded"
+                  className="max-h-[280px] max-w-full w-auto h-auto rounded"
                   style={{ filter: `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) grayscale(${grayscale}%) sepia(${sepia}%) blur(${blurPx}px)` }}
                 />
               </div>
@@ -834,7 +834,7 @@ export const ImageToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = 
               <p className="text-xs text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
                 <Pipette className="w-3.5 h-3.5 text-blue-600" /> Click anywhere on the image to inspect and copy exact pixel colors.
               </p>
-              <canvas ref={pickerCanvasRef} onClick={handlePickerClick} className="max-h-[340px] w-auto rounded-lg border border-slate-300 dark:border-slate-700 cursor-crosshair bg-white" />
+              <canvas ref={pickerCanvasRef} onClick={handlePickerClick} className="max-h-[340px] max-w-full w-auto h-auto block rounded-lg border border-slate-300 dark:border-slate-700 cursor-crosshair bg-white" />
               {pickedColor && (
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-center">
                   <div className="h-14 rounded-xl border border-slate-300 dark:border-slate-700" style={{ backgroundColor: pickedColor.hex }} />

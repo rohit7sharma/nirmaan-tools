@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Copy, Check, Download } from 'lucide-react';
 import { copyToClipboard, downloadText, formatBytes } from '../lib/format';
+import { minifyJs } from '../lib/jsMinifier';
+import { parseCronExpression } from '../lib/cronExplainer';
 
 function encodeBase64Utf8(str: string, urlSafe: boolean): string {
   const bytes = new TextEncoder().encode(str);
@@ -17,22 +19,6 @@ function decodeBase64Utf8(str: string): string {
   const bin = atob(clean);
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
   return new TextDecoder().decode(bytes);
-}
-
-function explainCron(expr: string): string {
-  const parts = expr.trim().split(/\s+/);
-  if (parts.length !== 5) return 'Enter a standard 5-field cron expression: minute hour day-of-month month day-of-week.';
-  const [min, hr, dom, mon, dow] = parts;
-  const bits: string[] = [];
-  if (min === '*' && hr === '*') bits.push('Every minute');
-  else if (min.startsWith('*/')) bits.push(`Every ${min.slice(2)} minutes`);
-  else if (hr.startsWith('*/')) bits.push(`At minute ${min}, every ${hr.slice(2)} hours`);
-  else if (hr === '*') bits.push(`At minute ${min} past every hour`);
-  else bits.push(`At ${hr.padStart(2, '0')}:${min.padStart(2, '0')}`);
-  if (dom !== '*') bits.push(`on day ${dom} of the month`);
-  if (mon !== '*') bits.push(`in month ${mon}`);
-  if (dow !== '*') bits.push(`on weekday ${dow} (0=Sun)`);
-  return bits.join(' ');
 }
 
 function escapeHtml(s: string): string {
@@ -278,12 +264,7 @@ export const DeveloperSeoEngine: React.FC<{ slug: string; onRun?: () => void }> 
     const minify = () => {
       const cleaned = slug === 'css-minifier'
         ? input.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{:;,}])\s*/g, '$1').replace(/;}/g, '}').trim()
-        : input
-            .replace(/\/\*[\s\S]*?\*\//g, '')
-            .replace(/(^|[\t ])\/\/[^\n]*/gm, '$1')
-            .replace(/\s+/g, ' ')
-            .replace(/\s*([{}();,])\s*/g, '$1')
-            .trim();
+        : minifyJs(input);
       setOutput(cleaned);
       onRun?.();
     };
@@ -397,15 +378,36 @@ export const DeveloperSeoEngine: React.FC<{ slug: string; onRun?: () => void }> 
   }
 
   // Cron expression explainer
+  const cronResult = parseCronExpression(input);
   return (
     <div className="space-y-4">
-      <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="0 9 * * 1-5" className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-3 text-lg font-mono text-center" />
-      <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/30 p-5 text-center">
-        <div className="text-xs text-blue-600 dark:text-blue-400 font-semibold mb-1">Human-Readable Schedule</div>
-        <div className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">{explainCron(input)}</div>
-      </div>
+      <input
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        placeholder="0 9 * * 1-5"
+        aria-invalid={!cronResult.valid}
+        className={`w-full rounded-xl border bg-white dark:bg-slate-900 px-4 py-3 text-lg font-mono text-center ${
+          cronResult.valid
+            ? 'border-slate-300 dark:border-slate-700'
+            : 'border-red-400 dark:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-500'
+        }`}
+      />
+      {cronResult.valid ? (
+        <div className="rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/30 p-5 text-center">
+          <div className="text-xs text-blue-600 dark:text-blue-400 font-semibold mb-1">Human-Readable Schedule</div>
+          <div className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">{cronResult.explanation}</div>
+        </div>
+      ) : (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50/80 dark:bg-red-950/40 p-5 text-center"
+        >
+          <div className="text-xs text-red-600 dark:text-red-400 font-semibold mb-1">Invalid Cron Expression</div>
+          <div className="text-sm sm:text-base font-medium text-red-800 dark:text-red-200">{cronResult.error}</div>
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
-        {['*/5 * * * *', '0 * * * *', '0 9 * * 1-5', '0 0 * * 0', '30 2 1 * *'].map((preset) => (
+        {['*/5 * * * *', '0 * * * *', '0 9 * * 1-5', '*/15 9-17 * * 1-5', '0 0 * * 0', '30 2 1 * *'].map((preset) => (
           <button key={preset} type="button" onClick={() => setInput(preset)} className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-mono text-xs hover:border-blue-500">{preset}</button>
         ))}
       </div>

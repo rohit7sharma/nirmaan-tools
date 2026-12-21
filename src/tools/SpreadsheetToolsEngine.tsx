@@ -5,6 +5,7 @@ import { PDFDocument, PageSizes, StandardFonts, rgb } from 'pdf-lib';
 import { Download, Loader2, Search, ArrowUpDown } from 'lucide-react';
 import { DropZone } from '../components/DropZone';
 import { baseNameWithoutExt, downloadBlob, downloadText } from '../lib/format';
+import { isTextSpreadsheetName, validateBinarySpreadsheetBytes } from '../lib/spreadsheetValidation';
 
 function flattenObject(obj: Record<string, unknown>, prefix = ''): Record<string, string | number | boolean | null> {
   const out: Record<string, string | number | boolean | null> = {};
@@ -57,7 +58,7 @@ export const SpreadsheetToolsEngine: React.FC<{ slug: string; onRun?: () => void
     setError(null);
     void (async () => {
       try {
-        if (f.name.toLowerCase().endsWith('.csv') || f.name.toLowerCase().endsWith('.tsv') || f.name.toLowerCase().endsWith('.txt')) {
+        if (isTextSpreadsheetName(f.name)) {
           const text = await f.text();
           const parsed = Papa.parse<string[]>(text, { skipEmptyLines: true });
           const data = parsed.data || [];
@@ -70,6 +71,15 @@ export const SpreadsheetToolsEngine: React.FC<{ slug: string; onRun?: () => void
           setRows(data);
         } else {
           const buf = await f.arrayBuffer();
+          const check = validateBinarySpreadsheetBytes(new Uint8Array(buf), f.name);
+          if (!check.valid) {
+            setWorkbook(null);
+            setSheetNames([]);
+            setSelectedSheet('');
+            setRows([]);
+            setError(check.error || 'Invalid spreadsheet file.');
+            return;
+          }
           const wb = XLSX.read(buf, { type: 'array' });
           setWorkbook(wb);
           setSheetNames(wb.SheetNames);
@@ -81,6 +91,10 @@ export const SpreadsheetToolsEngine: React.FC<{ slug: string; onRun?: () => void
           }
         }
       } catch (e) {
+        setWorkbook(null);
+        setSheetNames([]);
+        setSelectedSheet('');
+        setRows([]);
         setError(e instanceof Error ? e.message : 'Unable to parse spreadsheet file.');
       }
     })();
@@ -188,6 +202,10 @@ export const SpreadsheetToolsEngine: React.FC<{ slug: string; onRun?: () => void
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
           const buf = await f.arrayBuffer();
+          if (!isTextSpreadsheetName(f.name)) {
+            const check = validateBinarySpreadsheetBytes(new Uint8Array(buf), f.name);
+            if (!check.valid) throw new Error(check.error || 'Invalid spreadsheet file.');
+          }
           const wb = XLSX.read(buf, { type: 'array' });
           const firstSheet = wb.SheetNames[0];
           const rawBase = (baseNameWithoutExt(f.name) || `Sheet${i + 1}`).replace(/[\[\]\*\?\/\\:]/g, '_').slice(0, 27);
@@ -203,6 +221,10 @@ export const SpreadsheetToolsEngine: React.FC<{ slug: string; onRun?: () => void
         const combined: Record<string, unknown>[] = [];
         for (const f of files) {
           const buf = await f.arrayBuffer();
+          if (!isTextSpreadsheetName(f.name)) {
+            const check = validateBinarySpreadsheetBytes(new Uint8Array(buf), f.name);
+            if (!check.valid) throw new Error(check.error || 'Invalid spreadsheet file.');
+          }
           const wb = XLSX.read(buf, { type: 'array' });
           const firstSheet = wb.SheetNames[0];
           const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[firstSheet], { defval: '' });

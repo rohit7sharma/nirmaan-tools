@@ -72,11 +72,13 @@ export const PdfToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = ({
   const [pageNumStart, setPageNumStart] = useState(1);
   const [deletePagesInput, setDeletePagesInput] = useState('1');
   const [reorderInput, setReorderInput] = useState('');
+  const [compressNotice, setCompressNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setFiles([]);
     setResultBlob(null);
     setError(null);
+    setCompressNotice(null);
     setProgress(0);
     setStatusText('');
     setPageCount(null);
@@ -294,8 +296,17 @@ export const PdfToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = ({
           setProgress(Math.round((i / pdf.numPages) * 90));
         }
         const outBytes = await outDoc.save();
-        setResultBlob(new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }));
-        setResultName(`${baseName}-compressed.pdf`);
+        if (outBytes.byteLength >= first.size) {
+          setCompressNotice(
+            `This PDF is already well-optimized: compressed output (${formatBytes(outBytes.byteLength)}) was not smaller than the original (${formatBytes(first.size)}), so your original file was retained.`
+          );
+          setResultBlob(first);
+          setResultName(`${baseName}-original.pdf`);
+        } else {
+          setCompressNotice(null);
+          setResultBlob(new Blob([new Uint8Array(outBytes)], { type: 'application/pdf' }));
+          setResultName(`${baseName}-compressed.pdf`);
+        }
       } else if (slug === 'pdf-to-word') {
         const buf = await first.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
@@ -756,6 +767,11 @@ export const PdfToolsEngine: React.FC<{ slug: string; onRun?: () => void }> = ({
               <Download className="w-4 h-4" /> Download Result
             </button>
           </div>
+          {slug === 'compress-pdf' && compressNotice && (
+            <div role="status" className="rounded-lg border border-amber-200 dark:border-amber-900 bg-amber-50/80 dark:bg-amber-950/40 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+              {compressNotice}
+            </div>
+          )}
 
           {extractedText && (
             <div className="space-y-2">
